@@ -1,0 +1,12 @@
+{
+    "name": "travel-blog/project",
+    "description": "Travel Blog PHP Project",
+    "autoload": {
+        "psr-4": {
+            "PHPMailer\\PHPMailer\\": "includes/PHPMailer/"
+        }
+    },
+    "require": {
+        "php": ">=7.2"
+    }
+}
