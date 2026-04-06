@@ -1,218 +1,422 @@
-<?php 
-    include 'config/db.php'; 
-    include 'includes/header.php';
+<?php
+include 'config/db.php';
+include 'includes/helpers.php';
+include 'includes/header.php';
 
-    // 1. KHỞI TẠO BIẾN TÌM KIẾM
-    $search_condition = "";
-    $keyword = "";
+$location = trim($_GET['location'] ?? ($_GET['q'] ?? ''));
+$budget = trim($_GET['budget'] ?? '');
+$guide_slug = trim($_GET['guide'] ?? '');
 
-    // 2. BẮT TỪ KHÓA TỪ FORM (Nếu người dùng có bấm tìm kiếm)
-    if (isset($_GET['q']) && trim($_GET['q']) !== '') {
-        $keyword = mysqli_real_escape_string($conn, trim($_GET['q']));
-        // Tìm trong Tiêu đề HOẶC Tên địa điểm
-        $search_condition = " AND (b.title LIKE '%$keyword%' OR l.name LIKE '%$keyword%') ";
+$budget_ranges = [
+    'under_1m' => [0, 1000000],
+    '1m_3m' => [1000000, 3000000],
+    '3m_5m' => [3000000, 5000000],
+    'over_5m' => [5000000, 1000000000],
+];
+
+$budget_labels = [
+    'under_1m' => 'Dưới 1 triệu',
+    '1m_3m' => '1 - 3 triệu',
+    '3m_5m' => '3 - 5 triệu',
+    'over_5m' => 'Trên 5 triệu',
+];
+
+$region_labels = [
+    'BAC' => 'Miền Bắc',
+    'TRUNG' => 'Miền Trung',
+    'NAM' => 'Miền Nam',
+];
+
+if (!array_key_exists($budget, $budget_ranges)) {
+    $budget = '';
+}
+
+function h($text)
+{
+    return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
+}
+
+function guide_cover($image)
+{
+    if (!empty($image)) {
+        $raw = (string)$image;
+        if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            return $raw;
+        }
+
+        $clean = str_replace('..\\', '', $raw);
+        $clean = str_replace('../', '', $clean);
+        $clean = ltrim($clean, '/\\');
+
+        $candidate = $clean;
+        if (!str_starts_with($candidate, 'uploads/')) {
+            $candidate = 'uploads/' . ltrim(str_replace('uploads/', '', $candidate), '/\\');
+        }
+
+        $absolutePath = __DIR__ . '/' . $candidate;
+        if (is_file($absolutePath)) {
+            return BASE_URL . $candidate;
+        }
+    }
+    return 'https://images.unsplash.com/photo-1483683804023-6ccdb62f86ef?auto=format&fit=crop&w=1400&q=80';
+}
+
+function section_image($image)
+{
+    if (!empty($image)) {
+        $raw = (string)$image;
+        if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+            return $raw;
+        }
+
+        $clean = str_replace('..\\', '', $raw);
+        $clean = str_replace('../', '', $clean);
+        $clean = ltrim($clean, '/\\');
+
+        $candidate = $clean;
+        if (!str_starts_with($candidate, 'uploads/')) {
+            $candidate = 'uploads/' . ltrim(str_replace('uploads/', '', $candidate), '/\\');
+        }
+
+        $absolutePath = __DIR__ . '/' . $candidate;
+        if (is_file($absolutePath)) {
+            return BASE_URL . $candidate;
+        }
+    }
+    return '';
+}
+
+function placeholder_image($label = 'Cẩm nang du lịch')
+{
+    $safeLabel = htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8');
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">'
+        . '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        . '<stop stop-color="#0b3b64" offset="0%"/><stop stop-color="#1f7aa6" offset="100%"/>'
+        . '</linearGradient></defs>'
+        . '<rect width="1400" height="900" fill="url(#g)"/>'
+        . '<circle cx="1160" cy="150" r="210" fill="rgba(255,255,255,0.14)"/>'
+        . '<circle cx="230" cy="760" r="260" fill="rgba(255,255,255,0.10)"/>'
+        . '<text x="80" y="780" fill="white" font-family="Segoe UI, Arial" font-size="56" font-weight="700">'
+        . $safeLabel
+        . '</text></svg>';
+    return 'data:image/svg+xml;base64,' . base64_encode($svg);
+}
+
+$guide_detail = null;
+$guide_sections = [];
+$section_images_map = [];
+$guide_faqs = [];
+$related_guides = [];
+
+if ($guide_slug !== '') {
+    $safe_slug = mysqli_real_escape_string($conn, $guide_slug);
+    $sql_detail = "SELECT * FROM travel_guides WHERE slug = '$safe_slug' AND status = 'PUBLISHED' LIMIT 1";
+    $res_detail = mysqli_query($conn, $sql_detail);
+
+    if ($res_detail && mysqli_num_rows($res_detail) > 0) {
+        $guide_detail = mysqli_fetch_assoc($res_detail);
+        $guide_id = mysqli_real_escape_string($conn, $guide_detail['guide_id']);
+
+        $sql_sections = "SELECT section_id, section_type, heading, image_url, body, sort_order
+                         FROM travel_guide_sections
+                         WHERE guide_id = '$guide_id'
+                         ORDER BY sort_order ASC, section_id ASC";
+        $res_sections = mysqli_query($conn, $sql_sections);
+        if ($res_sections) {
+            while ($row = mysqli_fetch_assoc($res_sections)) {
+                $guide_sections[] = $row;
+            }
+        }
+
+        $sql_section_images = "SELECT si.section_id, si.image_url
+                               FROM travel_guide_section_images si
+                               JOIN travel_guide_sections s ON s.section_id = si.section_id
+                               WHERE s.guide_id = '$guide_id'
+                               ORDER BY si.sort_order ASC, si.section_image_id ASC";
+        $res_section_images = mysqli_query($conn, $sql_section_images);
+        if ($res_section_images) {
+            while ($img = mysqli_fetch_assoc($res_section_images)) {
+                $sid = (int)$img['section_id'];
+                if (!isset($section_images_map[$sid])) {
+                    $section_images_map[$sid] = [];
+                }
+                $section_images_map[$sid][] = $img['image_url'];
+            }
+        }
+
+        $sql_faq = "SELECT question, answer, sort_order
+                    FROM travel_guide_faqs
+                    WHERE guide_id = '$guide_id'
+                    ORDER BY sort_order ASC, faq_id ASC";
+        $res_faq = mysqli_query($conn, $sql_faq);
+        if ($res_faq) {
+            while ($row = mysqli_fetch_assoc($res_faq)) {
+                $guide_faqs[] = $row;
+            }
+        }
+
+        $guide_region = mysqli_real_escape_string($conn, $guide_detail['region']);
+        $sql_related = "SELECT guide_id, title, slug, summary, cover_image_url, province, best_time
+                        FROM travel_guides
+                        WHERE status = 'PUBLISHED'
+                          AND guide_id <> '$guide_id'
+                          AND region = '$guide_region'
+                        ORDER BY updated_at DESC
+                        LIMIT 4";
+        $res_related = mysqli_query($conn, $sql_related);
+        if ($res_related) {
+            while ($row = mysqli_fetch_assoc($res_related)) {
+                $related_guides[] = $row;
+            }
+        }
+    }
+}
+
+$guides = [];
+$total_results = 0;
+
+if ($guide_detail === null) {
+    $where = ["status = 'PUBLISHED'"];
+
+    if ($location !== '') {
+        $safe_location = mysqli_real_escape_string($conn, $location);
+        $where[] = "(province LIKE '%$safe_location%' OR title LIKE '%$safe_location%' OR summary LIKE '%$safe_location%')";
     }
 
-    // 3. LẤY DANH SÁCH BÀI VIẾT (Áp dụng bộ lọc nếu có)
-    $sql_list = "SELECT b.*, u.full_name, u.avatar_url, c.name as cat_name, l.name as loc_name, bi.image_url as cover_img
-                 FROM blogs b
-                 JOIN users u ON b.user_id = u.user_id
-                 JOIN categories c ON b.category_id = c.category_id
-                 JOIN locations l ON b.location_id = l.location_id
-                 LEFT JOIN blog_images bi ON b.blog_id = bi.blog_id AND bi.is_cover = 1
-                 WHERE b.privacy_status = 'PUBLIC' 
-                 $search_condition
-                 ORDER BY b.created_at DESC"; 
-    
-    // Nếu KHÔNG tìm kiếm thì mới giới hạn lấy 4 bài mới nhất cho gọn trang chủ
-    // Nếu CÓ tìm kiếm thì bỏ LIMIT để hiển thị toàn bộ kết quả phù hợp
-    if (empty($keyword)) {
-        $sql_list .= " LIMIT 4";
+    if ($budget !== '') {
+        [$min_budget, $max_budget] = $budget_ranges[$budget];
+        $min_budget = (int)$min_budget;
+        $max_budget = (int)$max_budget;
+        $where[] = "(budget_max >= $min_budget AND budget_min <= $max_budget)";
     }
 
-    $res_list = mysqli_query($conn, $sql_list);
-    $total_results = mysqli_num_rows($res_list);
+    $where_sql = implode(' AND ', $where);
+
+    $sql_guides = "SELECT guide_id, title, slug, summary, cover_image_url, province, region, best_time, budget_min, budget_max, updated_at
+                   FROM travel_guides
+                   WHERE $where_sql
+                   ORDER BY updated_at DESC";
+    $res_guides = mysqli_query($conn, $sql_guides);
+
+    if ($res_guides) {
+        while ($row = mysqli_fetch_assoc($res_guides)) {
+            $guides[] = $row;
+        }
+        $total_results = count($guides);
+    }
+}
 ?>
 
-<main class="pt-16 pb-24 md:pb-0">
+<main class="pt-0 pb-24 md:pb-0 min-h-screen bg-gradient-to-b from-[#f3f8ff] via-[#f8fbff] to-white">
 
-<?php if (empty($keyword)): ?>
-<section class="relative h-[550px] lg:h-[600px] w-full flex items-center justify-center overflow-hidden mt-2">
-    <div class="absolute inset-0 bg-[#004370]/20 z-10"></div>
-    <img alt="Vịnh Hạ Long" class="absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1600&q=80"/>
-    <div class="relative z-20 w-full max-w-4xl px-6 text-center">
-        <h1 class="text-4xl md:text-6xl font-black text-white mb-8 tracking-tight leading-tight">
-            Tìm kiếm cảm hứng<br/>cho chuyến đi kế tiếp
-        </h1>
-        
-        <form action="" method="GET" class="relative max-w-2xl mx-auto group">
-            <div class="absolute inset-0 bg-white/10 backdrop-blur-xl rounded-full scale-105 opacity-0 group-focus-within:opacity-100 transition-all"></div>
-            <div class="relative bg-white/90 backdrop-blur-md rounded-full p-2 flex items-center shadow-2xl">
-                <span class="material-symbols-outlined ml-4 text-slate-400">search</span>
-                <input name="q" value="<?php echo htmlspecialchars($keyword); ?>" class="w-full bg-transparent border-none focus:ring-0 px-4 text-[#1e293b] placeholder-slate-400 outline-none font-bold" placeholder="Bạn muốn đi đâu ở Việt Nam? (VD: Hà Nội, Đà Lạt...)" type="text" required/>
-                <button type="submit" class="bg-[#004370] hover:bg-[#003050] text-white px-8 py-3 rounded-full font-bold transition-all transform active:scale-95">
-                    Tìm kiếm
-                </button>
+<?php if ($guide_detail !== null): ?>
+    <section class="relative h-[460px] w-full overflow-hidden mt-2">
+        <img alt="Cover cẩm nang" class="absolute inset-0 w-full h-full object-cover" src="<?php echo h(guide_cover($guide_detail['cover_image_url'])); ?>" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang du lịch')); ?>';"/>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#012640]/95 via-[#012640]/65 to-[#012640]/20"></div>
+        <div class="relative z-10 max-w-6xl mx-auto px-6 h-full flex flex-col justify-end pb-10">
+            <a href="explore.php" class="inline-flex w-max items-center gap-2 text-white/90 hover:text-white text-sm font-bold mb-4">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span> Quay lại danh sách cẩm nang
+            </a>
+            <div class="flex flex-wrap gap-2 mb-4">
+                <span class="text-[11px] uppercase tracking-[0.2em] font-black bg-white/20 text-white px-3 py-1 rounded-full backdrop-blur-sm"><?php echo h($region_labels[$guide_detail['region']] ?? $guide_detail['region']); ?></span>
+                <span class="text-[11px] uppercase tracking-[0.2em] font-black bg-white/20 text-white px-3 py-1 rounded-full backdrop-blur-sm"><?php echo h($guide_detail['province']); ?></span>
             </div>
-        </form>
-    </div>
-</section>
-
-<section class="max-w-7xl mx-auto px-6 py-24">
-    <div class="flex justify-between items-end mb-12">
-        <div>
-            <h2 class="text-3xl font-black text-[#004370] mb-2">Hành trình ba miền</h2>
-            <p class="text-slate-500 font-medium text-sm">Khám phá vẻ đẹp đặc trưng từ Bắc chí Nam</p>
+            <h1 class="text-4xl lg:text-6xl font-black text-white leading-tight max-w-4xl"><?php echo h($guide_detail['title']); ?></h1>
+            <p class="text-white/85 text-sm lg:text-base font-medium mt-4 max-w-3xl leading-relaxed"><?php echo h($guide_detail['summary']); ?></p>
         </div>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[500px]">
-        <div class="md:col-span-8 group relative overflow-hidden rounded-3xl shadow-sm cursor-pointer">
-            <img alt="Miền Bắc" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" src="https://picsum.photos/seed/mienbac/1200/800"/>
-            <div class="absolute inset-0 bg-gradient-to-t from-[#004370]/90 via-transparent to-transparent"></div>
-            <div class="absolute bottom-8 left-8">
-                <span class="bg-white/20 backdrop-blur-md text-white text-xs px-3 py-1 rounded-full uppercase tracking-widest font-bold mb-3 inline-block">Mù Cang Chải</span>
-                <h3 class="text-4xl font-black text-white">Miền Bắc</h3>
-                <p class="text-white/80 mt-2 max-w-md text-sm">Vẻ đẹp hùng vĩ của những cung đường đèo và ruộng bậc thang mùa lúa chín.</p>
-            </div>
-        </div>
-        <div class="md:col-span-4 grid grid-rows-2 gap-6">
-            <div class="group relative overflow-hidden rounded-3xl shadow-sm cursor-pointer">
-                <img alt="Miền Trung" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" src="https://picsum.photos/seed/mientrung/800/600"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#004370]/90 via-transparent to-transparent"></div>
-                <div class="absolute bottom-6 left-6">
-                    <h3 class="text-2xl font-black text-white">Miền Trung</h3>
-                    <p class="text-white/80 text-xs mt-1">Di sản văn hóa và những bờ biển xanh ngắt.</p>
-                </div>
-            </div>
-            <div class="group relative overflow-hidden rounded-3xl shadow-sm cursor-pointer">
-                <img alt="Miền Nam" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" src="https://picsum.photos/seed/miennam/800/600"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-[#004370]/90 via-transparent to-transparent"></div>
-                <div class="absolute bottom-6 left-6">
-                    <h3 class="text-2xl font-black text-white">Miền Nam</h3>
-                    <p class="text-white/80 text-xs mt-1">Sông nước hữu tình và nhịp sống đô thị sôi động.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-<?php endif; // Kết thúc ẩn Hero Section ?>
+    </section>
 
-<section class="max-w-7xl mx-auto px-6 <?php echo empty($keyword) ? 'py-12' : 'py-24'; ?>">
-    
-    <?php if (!empty($keyword)): ?>
-        <form action="" method="GET" class="relative max-w-3xl mx-auto mb-12">
-            <div class="relative bg-white border border-slate-200 rounded-full p-2 flex items-center shadow-sm hover:shadow-md transition-shadow">
-                <span class="material-symbols-outlined ml-4 text-slate-400">search</span>
-                <input name="q" value="<?php echo htmlspecialchars($keyword); ?>" class="w-full bg-transparent border-none focus:ring-0 px-4 text-[#1e293b] placeholder-slate-400 outline-none font-bold" placeholder="Tìm kiếm địa điểm, bài viết..." type="text" required/>
-                <button type="submit" class="bg-[#004370] text-white px-8 py-3 rounded-full font-bold hover:bg-[#003050] transition-colors">
-                    Tìm kiếm
-                </button>
-            </div>
-        </form>
-
-        <div class="mb-12 text-center">
-            <h2 class="text-3xl font-black text-[#1e293b]">
-                Kết quả tìm kiếm cho: "<span class="text-[#004370]"><?php echo htmlspecialchars($keyword); ?></span>"
-            </h2>
-            <p class="text-slate-500 font-medium text-sm mt-2">Tìm thấy <?php echo $total_results; ?> bài viết trải nghiệm</p>
-        </div>
-    <?php else: ?>
-        <h2 class="text-3xl font-black text-[#004370] mb-12">Bài viết mới nhất</h2>
-    <?php endif; ?>
-
-
-    <div class="space-y-16">
-        <?php 
-        $count = 0;
-        if($total_results > 0):
-            while($post = mysqli_fetch_assoc($res_list)): 
-                
-                // Thuật toán đổi chiều: Bài chẵn ảnh trái, bài lẻ ảnh phải
-                $flex_class = ($count % 2 != 0) ? 'md:flex-row-reverse' : 'md:flex-row';
-                $arrow_icon = ($count % 2 != 0) ? 'arrow_back' : 'arrow_forward';
-                $hover_arrow = ($count % 2 != 0) ? 'group-hover:-translate-x-2' : 'group-hover:translate-x-2';
-                
-                // Xử lý đường dẫn ảnh
-                $clean_cover = str_replace('../', '', $post['cover_img']);
-                if (!empty($clean_cover)) {
-                    $cover = (strpos($clean_cover, 'uploads/') === 0) ? $clean_cover : 'uploads/' . $clean_cover;
-                } else {
-                    $cover = 'assets/img/default.jpg';
-                }
-                
-                $clean_avatar = str_replace('../', '', $post['avatar_url']);
-                // Dùng API tạo avatar ngẫu nhiên theo tên nếu không có avatar
-                if (empty($clean_avatar)) {
-                    $avatar = 'https://ui-avatars.com/api/?name=' . urlencode($post['full_name']) . '&background=004370&color=fff';
-                } else {
-                    $avatar = $clean_avatar;
-                }
-                
-                // Tính thời gian đọc
-                $word_count = str_word_count(strip_tags($post['content']));
-                $read_time = max(1, ceil($word_count / 200)); 
-
-                $short_desc = mb_substr(strip_tags($post['content']), 0, 150) . '...';
-        ?>
-
-        <a href="post-detail.php?id=<?php echo $post['blog_id']; ?>" class="flex flex-col <?php echo $flex_class; ?> gap-10 items-center group cursor-pointer block">
-            <div class="w-full md:w-1/2 aspect-video overflow-hidden rounded-2xl relative shadow-sm">
-                <img alt="Cover" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" src="<?php echo $cover; ?>"/>
-                
-                <?php if ($count == 0 && empty($keyword)): ?>
-                <div class="absolute top-4 right-4 bg-sky-500 text-white text-[10px] uppercase tracking-widest font-black px-4 py-1.5 rounded-full shadow-md">
-                    Mới nhất
-                </div>
-                <?php endif; ?>
-            </div>
-            
-            <div class="w-full md:w-1/2">
-                <div class="flex items-center gap-3 text-sky-600 font-black text-[10px] uppercase tracking-widest mb-4">
-                    <span><?php echo htmlspecialchars($post['cat_name']); ?></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">location_on</span> <?php echo htmlspecialchars($post['loc_name']); ?></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                    <span><?php echo $read_time; ?> Phút Đọc</span>
-                </div>
-                
-                <h3 class="text-3xl font-black text-[#004370] mb-4 group-hover:text-sky-600 transition-colors leading-tight">
-                    <?php echo htmlspecialchars($post['title']); ?>
-                </h3>
-                
-                <p class="text-slate-500 text-sm mb-8 leading-relaxed font-medium">
-                    <?php echo $short_desc; ?>
-                </p>
-                
-                <div class="flex items-center justify-between pt-6 border-t border-slate-100">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shadow-sm">
-                            <img alt="Author" class="w-full h-full object-cover" src="<?php echo $avatar; ?>"/>
+    <section class="max-w-6xl mx-auto px-6 py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <aside class="lg:col-span-4 space-y-4">
+                <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
+                    <h3 class="text-xs uppercase tracking-[0.2em] font-black text-[#004370] mb-4">Thông tin nhanh</h3>
+                    <div class="space-y-3 text-sm font-semibold text-slate-600">
+                        <div class="flex items-center justify-between gap-4">
+                            <span>Thời điểm đẹp</span>
+                            <span class="text-[#004370] text-right"><?php echo h($guide_detail['best_time'] ?: 'Đang cập nhật'); ?></span>
                         </div>
-                        <div>
-                            <p class="text-xs font-black text-[#004370] uppercase tracking-widest"><?php echo htmlspecialchars($post['full_name']); ?></p>
-                            <p class="text-[10px] font-bold text-slate-400"><?php echo date('d/m/Y', strtotime($post['created_at'])); ?></p>
+                        <div class="flex items-center justify-between gap-4">
+                            <span>Ngân sách gợi ý</span>
+                            <span class="text-[#004370] text-right"><?php echo number_format((int)$guide_detail['budget_min']); ?> - <?php echo number_format((int)$guide_detail['budget_max']); ?> VND</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-4">
+                            <span>Danh mục</span>
+                            <span class="text-[#004370] text-right">Cẩm nang du lịch</span>
                         </div>
                     </div>
-                    <span class="material-symbols-outlined text-[#004370] <?php echo $hover_arrow; ?> transition-transform bg-sky-50 p-2 rounded-full"><?php echo $arrow_icon; ?></span>
+                </div>
+
+                <div class="bg-[#004370] text-white rounded-3xl p-6 shadow-lg shadow-[#004370]/20">
+                    <h3 class="font-black text-lg mb-2">Mẹo nhỏ cho bạn</h3>
+                    <p class="text-sm text-white/85 leading-relaxed">Lưu cẩm nang này trước chuyến đi để tra cứu nhanh lịch trình, chi phí và các lưu ý địa phương ngay cả khi mạng yếu.</p>
+                </div>
+            </aside>
+
+            <div class="lg:col-span-8 space-y-6">
+                <?php if (!empty($guide_sections)): ?>
+                    <?php foreach ($guide_sections as $sec): ?>
+                        <article class="bg-white border border-slate-100 rounded-3xl p-7 shadow-sm">
+                            <p class="text-[11px] uppercase tracking-[0.2em] font-black text-sky-600 mb-2"><?php echo h(str_replace('_', ' ', $sec['section_type'])); ?></p>
+                            <h2 class="text-2xl font-black text-[#004370] mb-3"><?php echo h($sec['heading']); ?></h2>
+                            <?php
+                                $sectionId = (int)($sec['section_id'] ?? 0);
+                                $gallery = $section_images_map[$sectionId] ?? [];
+                                if (empty($gallery) && !empty($sec['image_url'])) {
+                                    $gallery[] = $sec['image_url'];
+                                }
+                            ?>
+                            <?php if (!empty($gallery)): ?>
+                                <div class="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <?php foreach ($gallery as $imgPath): ?>
+                                        <?php $sec_image = section_image($imgPath); ?>
+                                        <?php if ($sec_image !== ''): ?>
+                                            <div class="rounded-2xl overflow-hidden border border-slate-100 bg-slate-50">
+                                                <img src="<?php echo h($sec_image); ?>" alt="Ảnh minh họa <?php echo h($sec['heading']); ?>" class="w-full h-52 object-cover" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Nội dung cẩm nang')); ?>';"/>
+                                            </div>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                            <p class="text-slate-600 leading-relaxed font-medium whitespace-pre-line"><?php echo h($sec['body']); ?></p>
+                        </article>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-sm text-center">
+                        <span class="material-symbols-outlined text-5xl text-slate-300">menu_book</span>
+                        <p class="text-slate-500 font-bold mt-3">Cẩm nang này đang được cập nhật nội dung chi tiết.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="mt-12 bg-white border border-slate-100 rounded-3xl p-7 shadow-sm">
+            <h2 class="text-2xl font-black text-[#004370] mb-6">Câu hỏi thường gặp</h2>
+            <?php if (!empty($guide_faqs)): ?>
+                <div class="space-y-4">
+                    <?php foreach ($guide_faqs as $faq): ?>
+                        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                            <h3 class="font-black text-slate-700 mb-2"><?php echo h($faq['question']); ?></h3>
+                            <p class="text-sm text-slate-600 font-medium leading-relaxed"><?php echo h($faq['answer']); ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p class="text-slate-500 font-medium">Chưa có mục hỏi đáp cho cẩm nang này.</p>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!empty($related_guides)): ?>
+            <div class="mt-12">
+                <h2 class="text-2xl font-black text-[#004370] mb-6">Cẩm nang cùng khu vực</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <?php foreach ($related_guides as $item): ?>
+                        <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group bg-white border border-slate-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                            <div class="h-44 overflow-hidden">
+                                <img src="<?php echo h(guide_cover($item['cover_image_url'])); ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="Cover cẩm nang liên quan" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang liên quan')); ?>';"/>
+                            </div>
+                            <div class="p-5">
+                                <h3 class="text-lg font-black text-[#004370] mb-2 line-clamp-2"><?php echo h($item['title']); ?></h3>
+                                <p class="text-sm text-slate-500 font-medium line-clamp-2"><?php echo h($item['summary']); ?></p>
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
-        </a>
+        <?php endif; ?>
+    </section>
 
-        <?php 
-            $count++;
-            endwhile; 
-        else:
-        ?>
-            <div class="text-center py-24 bg-slate-50 rounded-[3rem] border border-slate-100 shadow-sm w-full mt-8">
+<?php else: ?>
+    <section class="relative h-[calc(100svh-4rem)] min-h-[620px] w-full flex items-center justify-center overflow-hidden">
+        <img alt="Khám phá Việt Nam" class="absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1800&q=80"/>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#012640]/85 via-[#012640]/60 to-[#012640]/40"></div>
+
+        <div class="relative z-20 w-full max-w-5xl px-6 text-center text-white">
+            <p class="text-[11px] uppercase tracking-[0.3em] font-black mb-5">Cẩm nang du lịch Việt Nam</p>
+            <h1 class="text-4xl md:text-6xl font-black leading-tight mb-6">Đọc trước khi đi<br/>để đi tự tin hơn</h1>
+            <p class="text-white/80 max-w-2xl mx-auto font-medium mb-9">Tìm cẩm nang theo địa điểm và ngân sách phù hợp. Không trùng luồng bài viết cộng đồng ở trang chủ.</p>
+
+            <form action="" method="GET" class="relative max-w-3xl mx-auto">
+                <div class="bg-white/90 backdrop-blur-md rounded-[2rem] p-2 md:p-3 flex flex-col md:flex-row md:items-center gap-2 shadow-2xl">
+                    <div class="flex items-center px-3 w-full md:flex-1 md:w-auto min-w-0">
+                        <span class="material-symbols-outlined text-slate-400">search</span>
+                        <input name="location" value="<?php echo h($location); ?>" class="w-full bg-transparent border-none focus:ring-0 px-3 text-[#1e293b] placeholder-slate-400 outline-none font-bold" placeholder="Nhập địa điểm (VD: Hà Nội, Đà Nẵng...)" type="text"/>
+                    </div>
+
+                    <div class="relative w-full md:w-auto md:shrink-0">
+                        <select name="budget" class="w-full md:w-auto md:min-w-[190px] md:shrink-0 whitespace-nowrap bg-slate-100 text-slate-700 border-none rounded-2xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-sky-200">
+                            <option value="">Tất cả ngân sách</option>
+                            <?php foreach ($budget_labels as $code => $label): ?>
+                                <option value="<?php echo h($code); ?>" <?php echo $budget === $code ? 'selected' : ''; ?>><?php echo h($label); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full md:w-auto md:shrink-0 whitespace-nowrap bg-[#004370] hover:bg-[#003050] text-white px-8 py-3 rounded-2xl font-black transition-colors uppercase tracking-wider text-xs">
+                        Khám phá ngay
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-6 py-16">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+            <div>
+                <h2 class="text-3xl font-black text-[#004370]">Kho cẩm nang du lịch</h2>
+                <p class="text-slate-500 font-medium text-sm mt-2">
+                    Tìm thấy <?php echo (int)$total_results; ?> cẩm nang phù hợp
+                    <?php if ($location !== ''): ?>
+                        với địa điểm "<?php echo h($location); ?>"
+                    <?php endif; ?>
+                    <?php if ($budget !== ''): ?>
+                        <?php echo $location !== '' ? ' và ' : ' với '; ?>ngân sách "<?php echo h($budget_labels[$budget] ?? ''); ?>"
+                    <?php endif; ?>.
+                </p>
+            </div>
+            <a href="create-post.php" class="inline-flex items-center gap-2 text-sm font-black text-slate-500 hover:text-[#004370]">
+                <span class="material-symbols-outlined text-[18px]">edit_note</span> Viết trải nghiệm cá nhân
+            </a>
+        </div>
+
+        <?php if (!empty($guides)): ?>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
+                <?php foreach ($guides as $item): ?>
+                    <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block">
+                        <div class="h-52 overflow-hidden relative">
+                            <img src="<?php echo h(guide_cover($item['cover_image_url'])); ?>" alt="Ảnh cẩm nang" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang du lịch')); ?>';"/>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                            <div class="absolute left-4 bottom-4 flex gap-2">
+                                <span class="bg-white/20 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider font-black"><?php echo h($region_labels[$item['region']] ?? $item['region']); ?></span>
+                                <span class="bg-white/20 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full font-black"><?php echo h($item['province']); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <h3 class="text-xl font-black text-[#004370] leading-tight mb-2 line-clamp-2"><?php echo h($item['title']); ?></h3>
+                            <p class="text-sm text-slate-500 font-medium leading-relaxed line-clamp-3"><?php echo h($item['summary']); ?></p>
+
+                            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-black">Ngân sách</p>
+                                    <p class="text-sm font-black text-slate-700"><?php echo number_format((int)$item['budget_min']); ?> - <?php echo number_format((int)$item['budget_max']); ?> VND</p>
+                                </div>
+                                <span class="material-symbols-outlined text-[#004370] bg-sky-50 p-2 rounded-full group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                            </div>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="text-center py-20 bg-white rounded-[2rem] border border-slate-100 shadow-sm">
                 <span class="material-symbols-outlined text-6xl text-slate-300 mb-4 block">travel_explore</span>
-                <h3 class="text-xl font-black text-slate-600 uppercase tracking-widest">Không tìm thấy hành trình nào!</h3>
-                <p class="text-slate-500 mt-2 font-medium">Rất tiếc, chưa có bài viết nào liên quan đến "<?php echo htmlspecialchars($keyword); ?>".<br>Thử tìm kiếm với một từ khóa khác nhé.</p>
-                <a href="kham-pha.php" class="inline-block mt-6 bg-[#004370] text-white px-8 py-3 rounded-full font-bold hover:bg-[#003050] transition-colors">Quay lại danh sách</a>
+                <h3 class="text-xl font-black text-slate-600 uppercase tracking-widest">Chưa có cẩm nang phù hợp</h3>
+                <p class="text-slate-500 mt-2 font-medium">Thử tìm kiếm với địa điểm khác hoặc đổi mức ngân sách.</p>
+                <a href="explore.php" class="inline-block mt-6 bg-[#004370] text-white px-8 py-3 rounded-full font-bold hover:bg-[#003050] transition-colors">Xóa bộ lọc</a>
             </div>
         <?php endif; ?>
-
-    </div>
-</section>
+    </section>
+<?php endif; ?>
 
 </main>
 <?php include 'includes/footer.php'; ?>

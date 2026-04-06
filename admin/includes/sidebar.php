@@ -35,6 +35,9 @@ $currentPage = basename($_SERVER['PHP_SELF']); // dynamic href active logic
         <a class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg <?= ($currentPage == 'dia-diem.php') ? 'sidebar-active' : 'hover:bg-slate-100' ?>" href="dia-diem.php">
             <span class="material-symbols-outlined">map</span><span class="text-sm font-medium">Địa điểm</span>
         </a>
+        <a class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg <?= in_array($currentPage, ['cam-nang.php', 'them-cam-nang.php', 'xem-cam-nang.php', 'sua-cam-nang.php']) ? 'sidebar-active' : 'hover:bg-slate-100' ?>" href="cam-nang.php">
+            <span class="material-symbols-outlined">menu_book</span><span class="text-sm font-medium">Cẩm nang</span>
+        </a>
         <a class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg <?= ($currentPage == 'thong-ke.php') ? 'sidebar-active' : 'hover:bg-slate-100' ?>" href="thong-ke.php">
     <span class="material-symbols-outlined">analytics</span>
     <span class="text-sm font-medium">Báo cáo thống kê</span>

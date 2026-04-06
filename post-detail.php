@@ -84,8 +84,8 @@ $total_comments = count($all_comments);
 include 'includes/header.php';
 ?>
 
-<main class="pt-16 pb-20 bg-surface">
-    <header class="relative w-full h-[600px] overflow-hidden">
+<main class="pt-0 pb-20 bg-surface">
+    <header class="relative w-full h-[100svh] overflow-hidden">
         <?php if ($cover_img): ?>
             <img src="<?php echo htmlspecialchars($cover_img); ?>" class="w-full h-full object-cover" alt="Cover Image">
         <?php else: ?>

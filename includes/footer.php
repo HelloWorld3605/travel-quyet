@@ -1,11 +1,39 @@
-<footer class="bg-[#f7f9fb] py-16 border-t border-slate-200 mt-20">
+<style>
+    .site-footer {
+        background: var(--header-bg);
+        border-top: 1px solid var(--header-border);
+    }
+
+    .site-footer-title {
+        color: var(--header-logo);
+    }
+
+    .site-footer-text,
+    .site-footer-link {
+        color: var(--header-text);
+    }
+
+    .site-footer-link:hover {
+        color: var(--header-hover);
+    }
+
+    .site-footer-divider {
+        border-color: var(--header-border);
+    }
+
+    .site-footer-copy {
+        color: var(--header-panel-muted);
+    }
+</style>
+
+<footer class="site-footer py-16 mt-20">
     <div class="max-w-7xl mx-auto px-6 flex flex-col items-center">
         
         <div class="flex flex-col md:flex-row justify-center gap-16 md:gap-32 w-full mb-12">
             
             <div class="max-w-sm flex flex-col items-center md:items-start text-center md:text-left">
-                <h3 class="text-xl font-black text-[#004370] tracking-widest uppercase mb-4">Việt Nam Travel</h3>
-                <p class="text-sm font-medium text-slate-500 leading-relaxed mb-6">
+                <h3 class="site-footer-title text-xl font-black tracking-widest uppercase mb-4">Việt Nam Travel</h3>
+                <p class="site-footer-text text-sm font-medium leading-relaxed mb-6">
                     Khám phá vẻ đẹp tiềm ẩn của Việt Nam thông qua những góc nhìn chân thực và đầy cảm hứng của cộng đồng yêu dịch chuyển.
                 </p>
                 
@@ -23,29 +51,29 @@
             </div>
 
            <div class="flex flex-col gap-4">
-    <h4 class="text-[12px] font-black text-[#004370] uppercase tracking-[0.2em] mb-2">Liên kết nhanh</h4>
+    <h4 class="site-footer-title text-[12px] font-black uppercase tracking-[0.2em] mb-2">Liên kết nhanh</h4>
     
-    <a href="about-us.php" class="text-[13px] font-bold text-slate-500 hover:text-[#004370] hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
+    <a href="about-us.php" class="site-footer-link text-[13px] font-bold hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
         VỀ CHÚNG TÔI
     </a>
 
-    <a href="contact.php" class="text-[13px] font-bold text-slate-500 hover:text-[#004370] hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
+    <a href="contact.php" class="site-footer-link text-[13px] font-bold hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
         LIÊN HỆ
     </a>
 
-    <a href="privacy.php" class="text-[13px] font-bold text-slate-500 hover:text-[#004370] hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
+    <a href="privacy.php" class="site-footer-link text-[13px] font-bold hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
         CHÍNH SÁCH BẢO MẬT
     </a>
 
-    <a href="terms.php" class="text-[13px] font-bold text-slate-500 hover:text-[#004370] hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
+    <a href="terms.php" class="site-footer-link text-[13px] font-bold hover:translate-x-1 transition-all duration-300 flex items-center gap-2">
         ĐIỀU KHOẢN
     </a>
 </div>
             
         </div>
 
-        <div class="w-full border-t border-slate-200 pt-8 text-center">
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        <div class="site-footer-divider w-full border-t pt-8 text-center">
+            <p class="site-footer-copy text-[10px] font-bold uppercase tracking-widest">
                 © 2026 Việt Nam Travel. Khám phá vẻ đẹp Việt Nam.
             </p>
         </div>

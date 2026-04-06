@@ -82,8 +82,8 @@ if ($is_logged_in) {
     </script>
     <style>
         :root {
-            --header-bg: rgba(255, 255, 255, 0.86);
-            --header-border: rgba(203, 213, 225, 0.75);
+            --header-bg: #ffffff;
+            --header-border: #e2e8f0;
             --header-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
             --header-logo: #004370;
             --header-text: #475569;
@@ -102,8 +102,8 @@ if ($is_logged_in) {
         }
 
         html.dark {
-            --header-bg: rgba(7, 18, 30, 0.82);
-            --header-border: rgba(148, 163, 184, 0.18);
+            --header-bg: #0b1220;
+            --header-border: #1f2937;
             --header-shadow: 0 20px 48px rgba(2, 6, 23, 0.42);
             --header-logo: #f8fafc;
             --header-text: rgba(226, 232, 240, 0.88);
@@ -128,8 +128,8 @@ if ($is_logged_in) {
             background: var(--header-bg) !important;
             border-bottom: 1px solid var(--header-border) !important;
             box-shadow: var(--header-shadow);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
             z-index: 80 !important;
         }
 
