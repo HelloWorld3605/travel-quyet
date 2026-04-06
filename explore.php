@@ -210,14 +210,14 @@ if ($guide_detail === null) {
 <main class="pt-0 pb-24 md:pb-0 min-h-screen bg-gradient-to-b from-[#f3f8ff] via-[#f8fbff] to-white">
 
 <?php if ($guide_detail !== null): ?>
-    <section class="relative h-[460px] w-full overflow-hidden mt-2">
+    <section class="relative h-[100svh] w-full overflow-hidden">
         <img alt="Cover cẩm nang" class="absolute inset-0 w-full h-full object-cover" src="<?php echo h(guide_cover($guide_detail['cover_image_url'])); ?>" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang du lịch')); ?>';"/>
         <div class="absolute inset-0 bg-gradient-to-t from-[#012640]/95 via-[#012640]/65 to-[#012640]/20"></div>
-        <div class="relative z-10 max-w-6xl mx-auto px-6 h-full flex flex-col justify-end pb-10">
+        <div class="relative z-10 max-w-6xl mx-auto px-6 h-[100svh] flex flex-col items-center justify-center text-center">
             <a href="explore.php" class="inline-flex w-max items-center gap-2 text-white/90 hover:text-white text-sm font-bold mb-4">
                 <span class="material-symbols-outlined text-[18px]">arrow_back</span> Quay lại danh sách cẩm nang
             </a>
-            <div class="flex flex-wrap gap-2 mb-4">
+            <div class="flex flex-wrap justify-center gap-2 mb-4">
                 <span class="text-[11px] uppercase tracking-[0.2em] font-black bg-white/20 text-white px-3 py-1 rounded-full backdrop-blur-sm"><?php echo h($region_labels[$guide_detail['region']] ?? $guide_detail['region']); ?></span>
                 <span class="text-[11px] uppercase tracking-[0.2em] font-black bg-white/20 text-white px-3 py-1 rounded-full backdrop-blur-sm"><?php echo h($guide_detail['province']); ?></span>
             </div>

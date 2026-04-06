@@ -63,6 +63,67 @@
     $count_result = $query_count ? mysqli_fetch_assoc($query_count) : [];
     $total_posts = $count_result['total'] ?? 0;
 
+    // 5. THÔNG TIN FOLLOW
+    $is_following = false;
+    if (!$is_my_profile) {
+        $check_follow = mysqli_query($conn, "
+            SELECT 1 FROM user_follows
+            WHERE follower_id = '$current_user_id' AND following_id = '$profile_id'
+            LIMIT 1
+        ");
+        if ($check_follow) {
+            $is_following = mysqli_num_rows($check_follow) > 0;
+        }
+    }
+
+    $followers_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE following_id = '$profile_id'");
+    $following_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE follower_id = '$profile_id'");
+    $followers_count = $followers_count_q ? (int)(mysqli_fetch_assoc($followers_count_q)['total'] ?? 0) : 0;
+    $following_count = $following_count_q ? (int)(mysqli_fetch_assoc($following_count_q)['total'] ?? 0) : 0;
+
+    $followers = [];
+    $followers_q = mysqli_query($conn, "
+        SELECT u.user_id, u.full_name, u.avatar_url
+        FROM user_follows uf
+        JOIN users u ON u.user_id = uf.follower_id
+        WHERE uf.following_id = '$profile_id'
+        ORDER BY uf.created_at DESC
+        LIMIT 8
+    ");
+    if ($followers_q) {
+        while ($f = mysqli_fetch_assoc($followers_q)) {
+            $followers[] = $f;
+        }
+    }
+
+    $followers_modal = [];
+    $followers_modal_q = mysqli_query($conn, "
+        SELECT u.user_id, u.full_name, u.avatar_url
+        FROM user_follows uf
+        JOIN users u ON u.user_id = uf.follower_id
+        WHERE uf.following_id = '$profile_id'
+        ORDER BY uf.created_at DESC
+    ");
+    if ($followers_modal_q) {
+        while ($f = mysqli_fetch_assoc($followers_modal_q)) {
+            $followers_modal[] = $f;
+        }
+    }
+
+    $following_modal = [];
+    $following_modal_q = mysqli_query($conn, "
+        SELECT u.user_id, u.full_name, u.avatar_url
+        FROM user_follows uf
+        JOIN users u ON u.user_id = uf.following_id
+        WHERE uf.follower_id = '$profile_id'
+        ORDER BY uf.created_at DESC
+    ");
+    if ($following_modal_q) {
+        while ($f = mysqli_fetch_assoc($following_modal_q)) {
+            $following_modal[] = $f;
+        }
+    }
+
     // Xử lý avatar của chủ trang
     $avatar_src = get_img_url(
         $user_info['avatar_url'],
@@ -82,19 +143,26 @@
                     <div class="relative">
                         <img src="<?php echo htmlspecialchars($avatar_src); ?>"
                              class="w-40 h-40 rounded-[3rem] border-8 border-white shadow-2xl object-cover" alt="Avatar">
-                        
-                        <?php if ($is_my_profile): ?>
-                        <div class="absolute bottom-3 right-3 bg-[#1e293b] text-white p-2.5 rounded-2xl shadow-lg cursor-pointer hover:scale-105 transition-transform">
-                            <span class="material-symbols-outlined text-base">photo_camera</span>
-                        </div>
-                        <?php endif; ?>
                     </div>
                     <div>
                         <h1 class="text-4xl font-black text-[#004370] tracking-tighter mb-2"><?php echo htmlspecialchars($user_info['full_name']); ?></h1>
                         <p class="text-[#717781] text-sm font-medium mb-4 italic"><?php echo htmlspecialchars($user_info['email']); ?></p>
+
                         <span class="inline-flex items-center gap-2 bg-[#d4e3ff] text-[#004370] text-[10px] font-black px-5 py-2.5 rounded-2xl uppercase tracking-[0.2em]">
                             <span class="w-2 h-2 bg-[#13ecda] rounded-full"></span> NGƯỜI SÁNG TẠO NỘI DUNG
                         </span>
+
+                        <div class="flex flex-wrap items-center gap-3 mt-4">
+                            <button type="button" onclick="openFollowModal('followers')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                                <span id="followers-count-header" class="text-sm font-black"><?php echo number_format($followers_count); ?></span>
+                                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Follower</span>
+                            </button>
+
+                            <button type="button" onclick="openFollowModal('following')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                                <span id="following-count-header" class="text-sm font-black"><?php echo number_format($following_count); ?></span>
+                                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Đang theo dõi</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 
@@ -107,8 +175,13 @@
                             <span class="material-symbols-outlined text-lg">add</span> ĐĂNG BÀI MỚI
                         </a>
                     <?php else: ?>
-                        <button class="px-8 py-4 bg-[#004370] rounded-full text-[11px] font-black text-white uppercase tracking-widest hover:bg-[#003050] transition-all shadow-xl flex items-center gap-2 cursor-pointer">
-                            <span class="material-symbols-outlined text-lg">person_add</span> THEO DÕI
+                        <button id="follow-btn"
+                                data-user-id="<?php echo htmlspecialchars($profile_id); ?>"
+                                data-following="<?php echo $is_following ? '1' : '0'; ?>"
+                                onclick="toggleFollow(this)"
+                                class="px-8 py-4 rounded-full text-[11px] font-black text-white uppercase tracking-widest transition-all shadow-xl flex items-center gap-2 cursor-pointer <?php echo $is_following ? 'bg-slate-600 hover:bg-slate-700' : 'bg-[#004370] hover:bg-[#003050]'; ?>">
+                            <span class="material-symbols-outlined text-lg"><?php echo $is_following ? 'person_remove' : 'person_add'; ?></span>
+                            <?php echo $is_following ? 'ĐANG THEO DÕI' : 'THEO DÕI'; ?>
                         </button>
                     <?php endif; ?>
                 </div>
@@ -146,7 +219,43 @@
                         <span class="text-xs font-bold text-slate-500">Lượt yêu thích</span>
                         <span class="text-lg font-black text-[#1e293b]"><?php echo number_format($total_likes); ?></span>
                     </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500">Follower</span>
+                        <button type="button" onclick="openFollowModal('followers')" id="followers-count" class="text-lg font-black text-[#1e293b] hover:text-[#004370] transition-colors"><?php echo number_format($followers_count); ?></button>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500">Đang theo dõi</span>
+                        <button type="button" onclick="openFollowModal('following')" id="following-count" class="text-lg font-black text-[#1e293b] hover:text-[#004370] transition-colors"><?php echo number_format($following_count); ?></button>
+                    </div>
                 </div>
+            </div>
+
+            <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
+                <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Follower gần đây</h4>
+
+                <?php if (!empty($followers)): ?>
+                    <div class="space-y-4" id="followers-list">
+                        <?php foreach ($followers as $f):
+                            $f_avatar = get_img_url(
+                                $f['avatar_url'],
+                                'https://ui-avatars.com/api/?name=' . urlencode($f['full_name']) . '&background=004370&color=fff'
+                            );
+                        ?>
+                        <a href="profile.php?id=<?php echo urlencode($f['user_id']); ?>" class="flex items-center gap-3 hover:bg-slate-50 rounded-2xl p-2 -mx-2 transition-colors">
+                            <img src="<?php echo htmlspecialchars($f_avatar); ?>" class="w-10 h-10 rounded-xl object-cover" alt="avatar follower">
+                            <div class="min-w-0">
+                                <p class="text-sm font-black text-[#1e293b] truncate"><?php echo htmlspecialchars($f['full_name']); ?></p>
+                                <p class="text-[10px] text-slate-400 uppercase tracking-widest truncate"><?php echo htmlspecialchars($f['user_id']); ?></p>
+                            </div>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="text-center py-8 text-slate-400" id="followers-list-empty">
+                        <span class="material-symbols-outlined text-4xl opacity-30 block mb-2">group_off</span>
+                        <p class="text-xs font-bold">Chưa có follower nào.</p>
+                    </div>
+                <?php endif; ?>
             </div>
         </aside>
 
@@ -267,5 +376,178 @@
         </main>
     </div>
 </div>
+
+<div id="follow-modal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-slate-900/55" onclick="closeFollowModal()"></div>
+
+    <div class="relative max-w-2xl w-[92%] mx-auto mt-16 sm:mt-20 bg-white rounded-[2rem] shadow-2xl border border-slate-100 overflow-hidden">
+        <div class="px-8 py-5 border-b border-slate-100 flex items-center justify-between">
+            <h3 id="follow-modal-title" class="text-xl font-black text-[#1e293b]">Danh sách theo dõi</h3>
+            <button type="button" onclick="closeFollowModal()" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 transition-colors flex items-center justify-center" aria-label="Đóng popup">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div class="px-8 pt-5">
+            <div class="inline-flex bg-slate-100 rounded-2xl p-1.5 gap-1">
+                <button type="button" id="tab-followers" onclick="switchFollowTab('followers')" class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500">Follower</button>
+                <button type="button" id="tab-following" onclick="switchFollowTab('following')" class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500">Đang theo dõi</button>
+            </div>
+        </div>
+
+        <div class="p-8 max-h-[65vh] overflow-y-auto">
+            <div id="pane-followers" class="space-y-3">
+                <?php if (!empty($followers_modal)): ?>
+                    <?php foreach ($followers_modal as $f):
+                        $f_avatar_modal = get_img_url(
+                            $f['avatar_url'],
+                            'https://ui-avatars.com/api/?name=' . urlencode($f['full_name']) . '&background=004370&color=fff'
+                        );
+                    ?>
+                    <a href="profile.php?id=<?php echo urlencode($f['user_id']); ?>" class="flex items-center gap-3 rounded-2xl p-3 hover:bg-slate-50 transition-colors" onclick="closeFollowModal()">
+                        <img src="<?php echo htmlspecialchars($f_avatar_modal); ?>" class="w-12 h-12 rounded-xl object-cover" alt="avatar follower">
+                        <div class="min-w-0">
+                            <p class="text-sm font-black text-[#1e293b] truncate"><?php echo htmlspecialchars($f['full_name']); ?></p>
+                            <p class="text-[10px] text-slate-400 uppercase tracking-widest truncate"><?php echo htmlspecialchars($f['user_id']); ?></p>
+                        </div>
+                    </a>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="text-center py-12 text-slate-400">
+                        <span class="material-symbols-outlined text-5xl opacity-30 block mb-2">group_off</span>
+                        <p class="text-sm font-bold">Chưa có follower nào.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div id="pane-following" class="space-y-3 hidden">
+                <?php if (!empty($following_modal)): ?>
+                    <?php foreach ($following_modal as $f):
+                        $f_avatar_modal = get_img_url(
+                            $f['avatar_url'],
+                            'https://ui-avatars.com/api/?name=' . urlencode($f['full_name']) . '&background=004370&color=fff'
+                        );
+                    ?>
+                    <a href="profile.php?id=<?php echo urlencode($f['user_id']); ?>" class="flex items-center gap-3 rounded-2xl p-3 hover:bg-slate-50 transition-colors" onclick="closeFollowModal()">
+                        <img src="<?php echo htmlspecialchars($f_avatar_modal); ?>" class="w-12 h-12 rounded-xl object-cover" alt="avatar following">
+                        <div class="min-w-0">
+                            <p class="text-sm font-black text-[#1e293b] truncate"><?php echo htmlspecialchars($f['full_name']); ?></p>
+                            <p class="text-[10px] text-slate-400 uppercase tracking-widest truncate"><?php echo htmlspecialchars($f['user_id']); ?></p>
+                        </div>
+                    </a>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="text-center py-12 text-slate-400">
+                        <span class="material-symbols-outlined text-5xl opacity-30 block mb-2">group_off</span>
+                        <p class="text-sm font-bold">Chưa theo dõi ai.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchFollowTab(tab) {
+    const isFollowers = tab === 'followers';
+
+    const tabFollowers = document.getElementById('tab-followers');
+    const tabFollowing = document.getElementById('tab-following');
+    const paneFollowers = document.getElementById('pane-followers');
+    const paneFollowing = document.getElementById('pane-following');
+    const title = document.getElementById('follow-modal-title');
+
+    if (!tabFollowers || !tabFollowing || !paneFollowers || !paneFollowing || !title) return;
+
+    tabFollowers.classList.toggle('bg-white', isFollowers);
+    tabFollowers.classList.toggle('text-[#1e293b]', isFollowers);
+    tabFollowers.classList.toggle('shadow-sm', isFollowers);
+    tabFollowers.classList.toggle('text-slate-500', !isFollowers);
+
+    tabFollowing.classList.toggle('bg-white', !isFollowers);
+    tabFollowing.classList.toggle('text-[#1e293b]', !isFollowers);
+    tabFollowing.classList.toggle('shadow-sm', !isFollowers);
+    tabFollowing.classList.toggle('text-slate-500', isFollowers);
+
+    paneFollowers.classList.toggle('hidden', !isFollowers);
+    paneFollowing.classList.toggle('hidden', isFollowers);
+    title.textContent = isFollowers ? 'Follower' : 'Đang theo dõi';
+}
+
+function openFollowModal(tab = 'followers') {
+    const modal = document.getElementById('follow-modal');
+    if (!modal) return;
+
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    switchFollowTab(tab);
+}
+
+function closeFollowModal() {
+    const modal = document.getElementById('follow-modal');
+    if (!modal) return;
+
+    modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+}
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeFollowModal();
+    }
+});
+
+async function toggleFollow(button) {
+    const targetUserId = button.dataset.userId;
+    if (!targetUserId) return;
+
+    const originalHtml = button.innerHTML;
+    button.disabled = true;
+    button.classList.add('opacity-70', 'cursor-not-allowed');
+
+    try {
+        const res = await fetch('toggle-follow.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'target_user_id=' + encodeURIComponent(targetUserId)
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+            alert(data.message || 'Không thể thực hiện thao tác theo dõi.');
+            return;
+        }
+
+        const isFollowing = !!data.is_following;
+        button.dataset.following = isFollowing ? '1' : '0';
+        button.classList.remove('bg-[#004370]', 'hover:bg-[#003050]', 'bg-slate-600', 'hover:bg-slate-700');
+        if (isFollowing) {
+            button.classList.add('bg-slate-600', 'hover:bg-slate-700');
+            button.innerHTML = '<span class="material-symbols-outlined text-lg">person_remove</span> ĐANG THEO DÕI';
+        } else {
+            button.classList.add('bg-[#004370]', 'hover:bg-[#003050]');
+            button.innerHTML = '<span class="material-symbols-outlined text-lg">person_add</span> THEO DÕI';
+        }
+
+        const countEl = document.getElementById('followers-count');
+        const countHeaderEl = document.getElementById('followers-count-header');
+        if (countEl && typeof data.followers_count !== 'undefined') {
+            const displayCount = new Intl.NumberFormat('vi-VN').format(Number(data.followers_count) || 0);
+            countEl.textContent = displayCount;
+            if (countHeaderEl) {
+                countHeaderEl.textContent = displayCount;
+            }
+        }
+    } catch (e) {
+        alert('Mất kết nối, vui lòng thử lại.');
+    } finally {
+        if (!button.innerHTML.trim()) {
+            button.innerHTML = originalHtml;
+        }
+        button.disabled = false;
+        button.classList.remove('opacity-70', 'cursor-not-allowed');
+    }
+}
+</script>
 
 <?php include 'includes/footer.php'; ?>

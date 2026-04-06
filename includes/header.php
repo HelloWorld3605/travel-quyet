@@ -304,14 +304,17 @@ if ($is_logged_in) {
                 if($notif['type'] == 'like') $action_text = 'đã yêu thích bài viết của bạn:';
                 if($notif['type'] == 'comment') $action_text = 'đã bình luận về bài viết:';
                 if($notif['type'] == 'reply') $action_text = 'đã trả lời bình luận của bạn trong:';
+                if($notif['type'] == 'follow') $action_text = 'đã theo dõi bạn';
             ?>
                 <a href="view-notification.php?id=<?php echo $notif['id']; ?>" class="header-panel-item flex gap-3 p-4 transition-colors border-b <?php echo $bg_class; ?>">
                     <img src="<?php echo $actor_avatar; ?>" class="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-100">
                     <div class="flex-1">
                         <p class="header-panel-muted text-xs leading-relaxed">
                             <span class="header-panel-accent font-black"><?php echo htmlspecialchars($notif['actor_name']); ?></span> 
-                            <?php echo $action_text; ?> 
-                            <span class="header-panel-title font-bold">"<?php echo htmlspecialchars($notif['blog_title']); ?>"</span>
+                            <?php echo $action_text; ?>
+                            <?php if (in_array($notif['type'], ['like', 'comment', 'reply'], true) && !empty($notif['blog_title'])): ?>
+                                <span class="header-panel-title font-bold"> "<?php echo htmlspecialchars($notif['blog_title']); ?>"</span>
+                            <?php endif; ?>
                         </p>
                         <p class="header-panel-accent text-[10px] font-bold mt-1"><?php echo date('H:i d/m', strtotime($notif['created_at'])); ?></p>
                     </div>
