@@ -31,36 +31,59 @@ if ($filter === 'PUBLIC')  $where[] = "b.privacy_status = 'PUBLIC'";
 if ($filter === 'PRIVATE') $where[] = "b.privacy_status = 'PRIVATE'";
 $where_sql = implode(' AND ', $where);
 
+function scalar_count_post($conn, $sql) {
+    $q = mysqli_query($conn, $sql);
+    if (!$q) {
+        return 0;
+    }
+    $row = mysqli_fetch_assoc($q);
+    return (int)($row['n'] ?? 0);
+}
+
 // ===== ĐẾM TỔNG =====
-$total = mysqli_fetch_assoc(mysqli_query($conn, "
-    SELECT COUNT(*) as n FROM Blogs b JOIN Users u ON b.user_id = u.user_id WHERE $where_sql
-"))['n'];
+$total = scalar_count_post($conn, "
+    SELECT COUNT(*) as n FROM blogs b JOIN users u ON b.user_id = u.user_id WHERE $where_sql
+");
 $total_pages = max(1, ceil($total / $per_page));
 
 // ===== THỐNG KÊ NHANH =====
-$cnt_public  = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM Blogs WHERE privacy_status='PUBLIC'"))['n'];
-$cnt_private = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM Blogs WHERE privacy_status='PRIVATE'"))['n'];
+$cnt_public  = scalar_count_post($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC'");
+$cnt_private = scalar_count_post($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PRIVATE'");
 
 // ===== QUERY CHÍNH =====
 $result = mysqli_query($conn, "
     SELECT b.*, u.full_name, c.name as category_name, l.name as location_name,
-           COUNT(DISTINCT f.user_id) as heart_count,
-           COUNT(DISTINCT cm.comment_id) as cmt_count
-    FROM Blogs b
-    JOIN Users u  ON b.user_id     = u.user_id
-    JOIN Categories c ON b.category_id = c.category_id
-    JOIN Locations l  ON b.location_id = l.location_id
-    LEFT JOIN favorites f ON f.blog_id = b.blog_id
-    LEFT JOIN comments cm ON cm.blog_id = b.blog_id
+           COALESCE((SELECT COUNT(DISTINCT f.user_id) FROM favorites f WHERE f.blog_id = b.blog_id), 0) as heart_count,
+           COALESCE((SELECT COUNT(DISTINCT cm.comment_id) FROM comments cm WHERE cm.blog_id = b.blog_id), 0) as cmt_count
+    FROM blogs b
+    JOIN users u  ON b.user_id     = u.user_id
+    JOIN categories c ON b.category_id = c.category_id
+    JOIN locations l  ON b.location_id = l.location_id
     WHERE $where_sql
-    GROUP BY b.blog_id
     ORDER BY b.created_at DESC
     LIMIT $per_page OFFSET $offset
 ");
 
+if (!$result) {
+    $result = mysqli_query($conn, "
+        SELECT b.*, u.full_name, c.name as category_name, l.name as location_name,
+               0 as heart_count,
+               0 as cmt_count
+        FROM blogs b
+        JOIN users u  ON b.user_id     = u.user_id
+        JOIN categories c ON b.category_id = c.category_id
+        JOIN locations l  ON b.location_id = l.location_id
+        WHERE $where_sql
+        ORDER BY b.created_at DESC
+        LIMIT $per_page OFFSET $offset
+    ");
+}
+
 function qs($extra = []) {
     $p = array_merge($_GET, $extra);
-    unset($p['page']);
+    if (!array_key_exists('page', $extra)) {
+        unset($p['page']);
+    }
     return http_build_query(array_filter($p, fn($v) => $v !== ''));
 }
 ?>
@@ -153,7 +176,7 @@ function qs($extra = []) {
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-50">
-            <?php if (mysqli_num_rows($result) > 0): ?>
+            <?php if ($result && mysqli_num_rows($result) > 0): ?>
                 <?php while ($row = mysqli_fetch_assoc($result)): 
                     $is_public = $row['privacy_status'] === 'PUBLIC';
                 ?>
