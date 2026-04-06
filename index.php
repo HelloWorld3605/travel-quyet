@@ -398,10 +398,6 @@ form button.bg-\[\#004370\]:hover {
                             <span class="material-symbols-outlined text-[18px]">travel_explore</span>
                             Khám Phá Ngay
                         </a>
-                        <a href="trip-plan.php" class="hero-cta-secondary inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-black uppercase tracking-[0.18em] transition-all duration-300">
-                            <span class="material-symbols-outlined text-[18px]">map</span>
-                            Lên Lịch Trình
-                        </a>
                     </div>
                 </div>
 

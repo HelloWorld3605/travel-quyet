@@ -21,6 +21,94 @@ function ensure_follow_table($conn) {
     return mysqli_query($conn, $create_sql) !== false;
 }
 
+function user_allows_notification($conn, $receiver_id, $type) {
+    $receiver_safe = mysqli_real_escape_string($conn, $receiver_id);
+    $column = '';
+
+    if ($type === 'follow') {
+        $column = 'notify_follow';
+    } elseif ($type === 'like') {
+        $column = 'notify_like';
+    } elseif ($type === 'comment' || $type === 'reply') {
+        $column = 'notify_comment';
+    }
+
+    if ($column === '') {
+        return true;
+    }
+
+    $q = mysqli_query($conn, "SELECT $column AS val FROM user_settings WHERE user_id = '$receiver_safe' LIMIT 1");
+    if (!$q || mysqli_num_rows($q) === 0) {
+        return true;
+    }
+
+    $row = mysqli_fetch_assoc($q);
+    return (int)($row['val'] ?? 1) === 1;
+}
+
+function ensure_follow_notification_type($conn) {
+    $table_name = 'notifications';
+    $col_q = @mysqli_query($conn, "SHOW COLUMNS FROM notifications LIKE 'type'");
+    if (!$col_q || mysqli_num_rows($col_q) === 0) {
+        $table_name = 'Notifications';
+        $col_q = @mysqli_query($conn, "SHOW COLUMNS FROM Notifications LIKE 'type'");
+    }
+
+    if (!$col_q || mysqli_num_rows($col_q) === 0) {
+        return false;
+    }
+
+    $col = mysqli_fetch_assoc($col_q);
+    $type_def = $col['Type'] ?? '';
+    if ($type_def === '') {
+        return false;
+    }
+
+    preg_match_all("/'([^']+)'/", $type_def, $matches);
+    $enum_values = $matches[1] ?? [];
+    if (empty($enum_values)) {
+        return false;
+    }
+
+    if (in_array('follow', $enum_values, true)) {
+        return true;
+    }
+
+    $enum_values[] = 'follow';
+    $enum_sql = [];
+    foreach ($enum_values as $v) {
+        $enum_sql[] = "'" . mysqli_real_escape_string($conn, $v) . "'";
+    }
+
+    $alter_sql = "ALTER TABLE `" . $table_name . "` MODIFY COLUMN `type` ENUM(" . implode(',', $enum_sql) . ") NOT NULL";
+    return @mysqli_query($conn, $alter_sql) !== false;
+}
+
+function insert_follow_notification($conn, $target_user_id, $current_user_id) {
+    $target_safe = mysqli_real_escape_string($conn, $target_user_id);
+    $actor_safe = mysqli_real_escape_string($conn, $current_user_id);
+
+    $queries = [
+        "INSERT INTO notifications (receiver_id, actor_id, blog_id, type, is_read, created_at) VALUES ('$target_safe', '$actor_safe', NULL, 'follow', 0, NOW())",
+        "INSERT INTO notifications (receiver_id, actor_id, blog_id, type, created_at) VALUES ('$target_safe', '$actor_safe', NULL, 'follow', NOW())",
+        "INSERT INTO notifications (receiver_id, actor_id, blog_id, type, is_read, created_at) VALUES ('$target_safe', '$actor_safe', '0', 'follow', 0, NOW())",
+        "INSERT INTO notifications (receiver_id, actor_id, blog_id, type, created_at) VALUES ('$target_safe', '$actor_safe', '0', 'follow', NOW())",
+        "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, is_read, created_at) VALUES ('$target_safe', '$actor_safe', NULL, 'follow', 0, NOW())",
+        "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, created_at) VALUES ('$target_safe', '$actor_safe', NULL, 'follow', NOW())",
+        "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, is_read, created_at) VALUES ('$target_safe', '$actor_safe', '0', 'follow', 0, NOW())",
+        "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, created_at) VALUES ('$target_safe', '$actor_safe', '0', 'follow', NOW())"
+    ];
+
+    foreach ($queries as $sql) {
+        if (@mysqli_query($conn, $sql)) {
+            return true;
+        }
+    }
+
+    error_log('toggle-follow.php: cannot insert follow notification: ' . mysqli_error($conn));
+    return false;
+}
+
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập.']);
     exit();
@@ -43,6 +131,8 @@ if (!ensure_follow_table($conn)) {
     echo json_encode(['success' => false, 'message' => 'Không thể khởi tạo bảng theo dõi.']);
     exit();
 }
+
+ensure_follow_notification_type($conn);
 
 $target_exists_q = mysqli_query($conn, "SELECT 1 FROM users WHERE user_id = '$target_user_id' LIMIT 1");
 if (!$target_exists_q || mysqli_num_rows($target_exists_q) === 0) {
@@ -92,11 +182,9 @@ if ($exists_q && mysqli_num_rows($exists_q) > 0) {
 
     $is_following = true;
 
-    // Tạo thông báo follow (không tự gửi cho chính mình)
-    mysqli_query($conn, "
-        INSERT INTO notifications (receiver_id, actor_id, blog_id, type, is_read, created_at)
-        VALUES ('$target_user_id', '$current_user_id', NULL, 'follow', 0, NOW())
-    ");
+    if (user_allows_notification($conn, $target_user_id, 'follow')) {
+        insert_follow_notification($conn, $target_user_id, $current_user_id);
+    }
 }
 
 $count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE following_id = '$target_user_id'");

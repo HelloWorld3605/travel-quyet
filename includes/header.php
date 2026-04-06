@@ -369,6 +369,10 @@ if ($is_logged_in) {
                         <a href="profile.php" class="header-panel-link flex items-center gap-3 px-4 py-2.5 text-sm font-bold rounded-xl transition-colors no-underline">
                             <span class="material-symbols-outlined text-[18px]">account_circle</span> Hồ sơ cá nhân
                         </a>
+
+                        <a href="settings.php" class="header-panel-link flex items-center gap-3 px-4 py-2.5 text-sm font-bold rounded-xl transition-colors no-underline">
+                            <span class="material-symbols-outlined text-[18px]">settings</span> Cài đặt tài khoản
+                        </a>
                         
                         <a href="logout.php" class="header-panel-link header-panel-link-danger flex items-center gap-3 px-4 py-2.5 text-sm font-bold rounded-xl transition-colors mt-1 no-underline">
                             <span class="material-symbols-outlined text-[18px]">logout</span> Đăng xuất

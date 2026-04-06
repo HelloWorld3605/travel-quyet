@@ -3,6 +3,31 @@ session_start();
 require_once 'config/db.php';
 header('Content-Type: application/json');
 
+function user_allows_notification($conn, $receiver_id, $type) {
+    $receiver_safe = mysqli_real_escape_string($conn, $receiver_id);
+    $column = '';
+
+    if ($type === 'follow') {
+        $column = 'notify_follow';
+    } elseif ($type === 'like') {
+        $column = 'notify_like';
+    } elseif ($type === 'comment' || $type === 'reply') {
+        $column = 'notify_comment';
+    }
+
+    if ($column === '') {
+        return true;
+    }
+
+    $q = mysqli_query($conn, "SELECT $column AS val FROM user_settings WHERE user_id = '$receiver_safe' LIMIT 1");
+    if (!$q || mysqli_num_rows($q) === 0) {
+        return true;
+    }
+
+    $row = mysqli_fetch_assoc($q);
+    return (int)($row['val'] ?? 1) === 1;
+}
+
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Chưa đăng nhập']);
     exit();
@@ -36,7 +61,7 @@ if (mysqli_num_rows($check) > 0) {
             if ($receiver_id !== $u_id) {
                 // Kiểm tra xem đã thông báo like này trước đó chưa (tránh spam khi user bấm like/unlike liên tục)
                 $check_notif = mysqli_query($conn, "SELECT * FROM Notifications WHERE receiver_id = '$receiver_id' AND actor_id = '$u_id' AND blog_id = '$blog_id' AND type = 'like'");
-                if (mysqli_num_rows($check_notif) == 0) {
+                if (mysqli_num_rows($check_notif) == 0 && user_allows_notification($conn, $receiver_id, 'like')) {
                     mysqli_query($conn, "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, created_at) VALUES ('$receiver_id', '$u_id', '$blog_id', 'like', NOW())");
                 }
             }

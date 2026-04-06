@@ -40,6 +40,18 @@
         exit();
     }
 
+    $profile_settings = [
+        'profile_visibility' => 'PUBLIC',
+        'show_email_profile' => 0,
+    ];
+    $settings_q = mysqli_query($conn, "SELECT profile_visibility, show_email_profile FROM user_settings WHERE user_id = '$profile_id' LIMIT 1");
+    if ($settings_q && mysqli_num_rows($settings_q) > 0) {
+        $settings_data = mysqli_fetch_assoc($settings_q);
+        $profile_settings['profile_visibility'] = (($settings_data['profile_visibility'] ?? 'PUBLIC') === 'PRIVATE') ? 'PRIVATE' : 'PUBLIC';
+        $profile_settings['show_email_profile'] = (int)($settings_data['show_email_profile'] ?? 0);
+    }
+    $can_view_followers = $is_my_profile || (($profile_settings['profile_visibility'] ?? 'PUBLIC') !== 'PRIVATE');
+
     // 4. CHỈ LẤY BÀI VIẾT PUBLIC NẾU ĐANG XEM NHÀ NGƯỜI KHÁC
     $privacy_condition = $is_my_profile ? "" : " AND b.privacy_status = 'PUBLIC'";
 
@@ -76,52 +88,89 @@
         }
     }
 
-    $followers_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE following_id = '$profile_id'");
-    $following_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE follower_id = '$profile_id'");
-    $followers_count = $followers_count_q ? (int)(mysqli_fetch_assoc($followers_count_q)['total'] ?? 0) : 0;
-    $following_count = $following_count_q ? (int)(mysqli_fetch_assoc($following_count_q)['total'] ?? 0) : 0;
+    $followers_count = 0;
+    $following_count = 0;
+    if ($can_view_followers) {
+        $followers_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE following_id = '$profile_id'");
+        $following_count_q = mysqli_query($conn, "SELECT COUNT(*) AS total FROM user_follows WHERE follower_id = '$profile_id'");
+        $followers_count = $followers_count_q ? (int)(mysqli_fetch_assoc($followers_count_q)['total'] ?? 0) : 0;
+        $following_count = $following_count_q ? (int)(mysqli_fetch_assoc($following_count_q)['total'] ?? 0) : 0;
+    }
+
+    function get_follow_users($conn, $profile_id, $mode = 'followers', $limit = 0) {
+        $profile_id_safe = mysqli_real_escape_string($conn, $profile_id);
+
+        $id_col = $mode === 'following' ? 'following_id' : 'follower_id';
+        $where_col = $mode === 'following' ? 'follower_id' : 'following_id';
+
+        $limit_sql = '';
+        if ((int)$limit > 0) {
+            $limit_sql = ' LIMIT ' . (int)$limit;
+        }
+
+        $ids_q = mysqli_query($conn, "
+            SELECT $id_col AS target_user_id
+            FROM user_follows
+            WHERE $where_col = '$profile_id_safe'
+            ORDER BY created_at DESC
+            $limit_sql
+        ");
+
+        if (!$ids_q) {
+            error_log('profile.php follow ids query failed: ' . mysqli_error($conn));
+            return [];
+        }
+
+        $ordered_ids = [];
+        while ($row = mysqli_fetch_assoc($ids_q)) {
+            if (!empty($row['target_user_id'])) {
+                $ordered_ids[] = $row['target_user_id'];
+            }
+        }
+
+        if (empty($ordered_ids)) {
+            return [];
+        }
+
+        $unique_ids = array_values(array_unique($ordered_ids));
+        $escaped_ids = [];
+        foreach ($unique_ids as $uid) {
+            $escaped_ids[] = "'" . mysqli_real_escape_string($conn, $uid) . "'";
+        }
+
+        $users_q = mysqli_query($conn, "
+            SELECT user_id, full_name, avatar_url
+            FROM users
+            WHERE user_id IN (" . implode(',', $escaped_ids) . ")
+        ");
+
+        if (!$users_q) {
+            error_log('profile.php follow users query failed: ' . mysqli_error($conn));
+            return [];
+        }
+
+        $users_map = [];
+        while ($u = mysqli_fetch_assoc($users_q)) {
+            $users_map[$u['user_id']] = $u;
+        }
+
+        $result = [];
+        foreach ($ordered_ids as $uid) {
+            if (isset($users_map[$uid])) {
+                $result[] = $users_map[$uid];
+            }
+        }
+
+        return $result;
+    }
 
     $followers = [];
-    $followers_q = mysqli_query($conn, "
-        SELECT u.user_id, u.full_name, u.avatar_url
-        FROM user_follows uf
-        JOIN users u ON u.user_id = uf.follower_id
-        WHERE uf.following_id = '$profile_id'
-        ORDER BY uf.created_at DESC
-        LIMIT 8
-    ");
-    if ($followers_q) {
-        while ($f = mysqli_fetch_assoc($followers_q)) {
-            $followers[] = $f;
-        }
-    }
-
     $followers_modal = [];
-    $followers_modal_q = mysqli_query($conn, "
-        SELECT u.user_id, u.full_name, u.avatar_url
-        FROM user_follows uf
-        JOIN users u ON u.user_id = uf.follower_id
-        WHERE uf.following_id = '$profile_id'
-        ORDER BY uf.created_at DESC
-    ");
-    if ($followers_modal_q) {
-        while ($f = mysqli_fetch_assoc($followers_modal_q)) {
-            $followers_modal[] = $f;
-        }
-    }
-
     $following_modal = [];
-    $following_modal_q = mysqli_query($conn, "
-        SELECT u.user_id, u.full_name, u.avatar_url
-        FROM user_follows uf
-        JOIN users u ON u.user_id = uf.following_id
-        WHERE uf.follower_id = '$profile_id'
-        ORDER BY uf.created_at DESC
-    ");
-    if ($following_modal_q) {
-        while ($f = mysqli_fetch_assoc($following_modal_q)) {
-            $following_modal[] = $f;
-        }
+    if ($can_view_followers) {
+        $followers = get_follow_users($conn, $profile_id, 'followers', 8);
+        $followers_modal = get_follow_users($conn, $profile_id, 'followers');
+        $following_modal = get_follow_users($conn, $profile_id, 'following');
     }
 
     // Xử lý avatar của chủ trang
@@ -146,22 +195,41 @@
                     </div>
                     <div>
                         <h1 class="text-4xl font-black text-[#004370] tracking-tighter mb-2"><?php echo htmlspecialchars($user_info['full_name']); ?></h1>
-                        <p class="text-[#717781] text-sm font-medium mb-4 italic"><?php echo htmlspecialchars($user_info['email']); ?></p>
+                        <?php if ($is_my_profile || !empty($profile_settings['show_email_profile'])): ?>
+                            <p class="text-[#717781] text-sm font-medium mb-4 italic"><?php echo htmlspecialchars($user_info['email']); ?></p>
+                        <?php else: ?>
+                            <p class="text-slate-400 text-sm font-medium mb-4 italic">Email riêng tư</p>
+                        <?php endif; ?>
 
                         <span class="inline-flex items-center gap-2 bg-[#d4e3ff] text-[#004370] text-[10px] font-black px-5 py-2.5 rounded-2xl uppercase tracking-[0.2em]">
                             <span class="w-2 h-2 bg-[#13ecda] rounded-full"></span> NGƯỜI SÁNG TẠO NỘI DUNG
                         </span>
 
-                        <div class="flex flex-wrap items-center gap-3 mt-4">
-                            <button type="button" onclick="openFollowModal('followers')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                                <span id="followers-count-header" class="text-sm font-black"><?php echo number_format($followers_count); ?></span>
-                                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Follower</span>
-                            </button>
+                        <?php if (!empty($profile_settings['profile_visibility']) && $profile_settings['profile_visibility'] === 'PRIVATE'): ?>
+                            <span class="inline-flex items-center gap-2 bg-slate-100 text-slate-600 text-[10px] font-black px-5 py-2.5 rounded-2xl uppercase tracking-[0.2em] ml-2">
+                                <span class="material-symbols-outlined text-sm">lock</span> HỒ SƠ RIÊNG TƯ
+                            </span>
+                        <?php endif; ?>
 
-                            <button type="button" onclick="openFollowModal('following')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                                <span id="following-count-header" class="text-sm font-black"><?php echo number_format($following_count); ?></span>
-                                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Đang theo dõi</span>
-                            </button>
+                        <div class="flex flex-wrap items-center gap-3 mt-4">
+                            <?php if ($can_view_followers): ?>
+                                <button type="button" onclick="openFollowModal('followers')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                                    <span id="followers-count-header" class="text-sm font-black"><?php echo number_format($followers_count); ?></span>
+                                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Follower</span>
+                                </button>
+
+                                <button type="button" onclick="openFollowModal('following')" class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-[#004370]/10 bg-white text-[#1e293b] shadow-sm hover:bg-[#eefcfb] hover:border-[#004370]/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                                    <span id="following-count-header" class="text-sm font-black"><?php echo number_format($following_count); ?></span>
+                                    <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 group-hover:text-[#004370] transition-colors">Đang theo dõi</span>
+                                </button>
+                            <?php else: ?>
+                                <span class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
+                                    <span class="material-symbols-outlined text-sm">lock</span> Follower riêng tư
+                                </span>
+                                <span class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">
+                                    <span class="material-symbols-outlined text-sm">lock</span> Đang theo dõi riêng tư
+                                </span>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -219,21 +287,19 @@
                         <span class="text-xs font-bold text-slate-500">Lượt yêu thích</span>
                         <span class="text-lg font-black text-[#1e293b]"><?php echo number_format($total_likes); ?></span>
                     </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold text-slate-500">Follower</span>
-                        <button type="button" onclick="openFollowModal('followers')" id="followers-count" class="text-lg font-black text-[#1e293b] hover:text-[#004370] transition-colors"><?php echo number_format($followers_count); ?></button>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-bold text-slate-500">Đang theo dõi</span>
-                        <button type="button" onclick="openFollowModal('following')" id="following-count" class="text-lg font-black text-[#1e293b] hover:text-[#004370] transition-colors"><?php echo number_format($following_count); ?></button>
-                    </div>
+                
                 </div>
             </div>
 
             <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
                 <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Follower gần đây</h4>
 
-                <?php if (!empty($followers)): ?>
+                <?php if (!$can_view_followers): ?>
+                    <div class="text-center py-8 text-slate-400" id="followers-list-private">
+                        <span class="material-symbols-outlined text-4xl opacity-40 block mb-2">lock</span>
+                        <p class="text-xs font-bold">Danh sách follower đang để riêng tư.</p>
+                    </div>
+                <?php elseif (!empty($followers)): ?>
                     <div class="space-y-4" id="followers-list">
                         <?php foreach ($followers as $f):
                             $f_avatar = get_img_url(
@@ -377,6 +443,7 @@
     </div>
 </div>
 
+<?php if ($can_view_followers): ?>
 <div id="follow-modal" class="fixed inset-0 z-[100] hidden">
     <div class="absolute inset-0 bg-slate-900/55" onclick="closeFollowModal()"></div>
 
@@ -446,6 +513,7 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
 function switchFollowTab(tab) {

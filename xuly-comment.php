@@ -3,6 +3,31 @@ session_start();
 require_once 'config/db.php';
 header('Content-Type: application/json');
 
+function user_allows_notification($conn, $receiver_id, $type) {
+    $receiver_safe = mysqli_real_escape_string($conn, $receiver_id);
+    $column = '';
+
+    if ($type === 'follow') {
+        $column = 'notify_follow';
+    } elseif ($type === 'like') {
+        $column = 'notify_like';
+    } elseif ($type === 'comment' || $type === 'reply') {
+        $column = 'notify_comment';
+    }
+
+    if ($column === '') {
+        return true;
+    }
+
+    $q = mysqli_query($conn, "SELECT $column AS val FROM user_settings WHERE user_id = '$receiver_safe' LIMIT 1");
+    if (!$q || mysqli_num_rows($q) === 0) {
+        return true;
+    }
+
+    $row = mysqli_fetch_assoc($q);
+    return (int)($row['val'] ?? 1) === 1;
+}
+
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Chưa đăng nhập']);
     exit();
@@ -57,9 +82,11 @@ if ($action === 'add') {
 
     // Chỉ chèn thông báo nếu người nhận KHÁC người đang thao tác (Tự comment bài mình thì khỏi báo)
     if (!empty($receiver_id) && $receiver_id !== $u_id) {
-        $sql_notif = "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, created_at) 
-                      VALUES ('$receiver_id', '$u_id', '$blog_id', '$type', NOW())";
-        mysqli_query($conn, $sql_notif);
+        if (user_allows_notification($conn, $receiver_id, $type)) {
+            $sql_notif = "INSERT INTO Notifications (receiver_id, actor_id, blog_id, type, created_at) 
+                          VALUES ('$receiver_id', '$u_id', '$blog_id', '$type', NOW())";
+            mysqli_query($conn, $sql_notif);
+        }
     }
     // ==========================================
     // KẾT THÚC LOGIC THÔNG BÁO
