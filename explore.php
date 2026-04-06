@@ -382,24 +382,24 @@ if ($guide_detail === null) {
         <?php if (!empty($guides)): ?>
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
                 <?php foreach ($guides as $item): ?>
-                    <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block">
-                        <div class="h-52 overflow-hidden relative">
+                    <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block aspect-square">
+                        <div class="h-[44%] overflow-hidden relative">
                             <img src="<?php echo h(guide_cover($item['cover_image_url'])); ?>" alt="Ảnh cẩm nang" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang du lịch')); ?>';"/>
-                            <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent pointer-events-none"></div>
                             <div class="absolute left-4 bottom-4 flex gap-2">
                                 <span class="bg-white/20 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider font-black"><?php echo h($region_labels[$item['region']] ?? $item['region']); ?></span>
                                 <span class="bg-white/20 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full font-black"><?php echo h($item['province']); ?></span>
                             </div>
                         </div>
 
-                        <div class="p-6">
-                            <h3 class="text-xl font-black text-[#004370] leading-tight mb-2 line-clamp-2"><?php echo h($item['title']); ?></h3>
-                            <p class="text-sm text-slate-500 font-medium leading-relaxed line-clamp-3"><?php echo h($item['summary']); ?></p>
+                        <div class="p-5 h-[56%] flex flex-col min-h-0">
+                            <h3 class="text-lg font-black text-[#004370] leading-tight mb-2 overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;"><?php echo h($item['title']); ?></h3>
+                            <p class="text-sm text-slate-500 font-medium leading-relaxed overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;"><?php echo h($item['summary']); ?></p>
 
-                            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                            <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                                 <div>
                                     <p class="text-[11px] uppercase tracking-wider text-slate-400 font-black">Ngân sách</p>
-                                    <p class="text-sm font-black text-slate-700"><?php echo number_format((int)$item['budget_min']); ?> - <?php echo number_format((int)$item['budget_max']); ?> VND</p>
+                                    <p class="text-xs font-black text-slate-700"><?php echo number_format((int)$item['budget_min']); ?> - <?php echo number_format((int)$item['budget_max']); ?> VND</p>
                                 </div>
                                 <span class="material-symbols-outlined text-[#004370] bg-sky-50 p-2 rounded-full group-hover:translate-x-1 transition-transform">arrow_forward</span>
                             </div>

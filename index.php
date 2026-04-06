@@ -116,6 +116,8 @@
 ?>
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+
 /* Đặt hình nền toàn trang & overlay mờ (Glassmorphism hiệu ứng giống login.php) */
 body {
     background: url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1600&q=80') no-repeat center center fixed !important;
@@ -159,6 +161,12 @@ form.bg-white, .group.bg-white, .bg-slate-50 {
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+}
+
+.blog-card {
+    border: 12px solid #ffffff !important;
+    border-color: #ffffff !important;
+    box-sizing: border-box;
 }
 
 /* Input, Select của tìm kiếm */
@@ -278,6 +286,28 @@ form button.bg-\[\#004370\]:hover {
     box-shadow: 0 16px 42px rgba(15, 23, 42, 0.24);
 }
 
+.hero-title-script,
+.hero-title-script span {
+    font-family: 'Great Vibes', cursive !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.05 !important;
+}
+
+.hero-left-block {
+    transform: translateY(64px);
+}
+
+.hero-title-script {
+    font-size: clamp(2.4rem, 6vw, 4.8rem) !important;
+}
+
+@media (max-width: 768px) {
+    .hero-left-block {
+        transform: translateY(66px);
+    }
+}
+
 .hero-top-chip {
     color: rgba(226, 232, 240, 0.84) !important;
     border: 1px solid rgba(148, 163, 184, 0.28);
@@ -335,6 +365,9 @@ form button.bg-\[\#004370\]:hover {
         width: 80%;
         height: 92%;
     }
+       .hero-left-block {
+        transform: translateY(66px);
+    }
 }
 
 @media (max-width: 767px) {
@@ -384,14 +417,13 @@ form button.bg-\[\#004370\]:hover {
 
             <!-- Nội dung Hero -->
             <div class="absolute inset-0 z-20 flex items-center px-6 py-8 md:px-12 md:py-10 lg:px-20 lg:py-12">
-                <div class="w-full max-w-3xl lg:max-w-[52%] lg:pr-10 pointer-events-auto">
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-black tracking-[-0.05em] leading-[0.98] text-white drop-shadow-[0_18px_42px_rgba(0,0,0,0.36)]">
+                <div class="hero-left-block w-full max-w-3xl lg:max-w-[52%] lg:pr-10 pointer-events-auto">
+                    <h1 class="hero-title-script text-4xl md:text-5xl lg:text-6xl font-black tracking-[-0.05em] leading-[0.98] text-white drop-shadow-[0_18px_42px_rgba(0,0,0,0.36)]">
                         Bay qua Việt Nam,
                         <span class="block text-cyan-100">chọn hành trình đáng nhớ.</span>
                     </h1>
                     <p class="hero-copy mt-4 text-sm md:text-base lg:text-lg font-medium leading-relaxed max-w-xl">
-                        Một hero tĩnh toàn khung với mô hình máy bay 3D, lối vào nhanh tới điểm đến, bài viết cộng đồng và công cụ lên lịch trình cho chuyến đi tiếp theo.
-                    </p>
+Mỗi chuyến đi là một câu chuyện. Khám phá vẻ đẹp Việt Nam theo cách của riêng bạn.                    </p>
 
                     <div class="flex flex-wrap gap-3 mt-8 pointer-events-auto">
                         <a href="explore.php" class="hero-cta-primary inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-black uppercase tracking-[0.18em] transition-all duration-300">
@@ -556,8 +588,8 @@ form button.bg-\[\#004370\]:hover {
                 );
             ?>
             <a href="post-detail.php?id=<?php echo $post['blog_id']; ?>"
-               class="group bg-white rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/10 block border border-slate-100">
-                <div class="relative h-56 overflow-hidden bg-slate-100">
+                    class="group blog-card bg-white rounded-none overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/10 block max-w-[340px] w-full mx-auto">
+                <div class="relative aspect-square overflow-hidden bg-slate-100">
                     <?php if (!empty($cover_src)): ?>
                         <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                              src="<?php echo htmlspecialchars($cover_src); ?>" alt="">
