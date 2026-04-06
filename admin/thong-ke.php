@@ -25,32 +25,53 @@
       return "<span class=\"{$color} px-3 py-1 rounded-full text-[10px] font-black\">{$sign}{$pct}%</span>";
   }
 
+  // ===== HÀM QUERY AN TOÀN =====
+  function scalar_count($conn, $sql) {
+      $res = mysqli_query($conn, $sql);
+      if (!$res) return 0;
+      $row = mysqli_fetch_assoc($res);
+      return (int)($row['n'] ?? 0);
+  }
+
+  function has_column($conn, $table, $column) {
+      $table = mysqli_real_escape_string($conn, $table);
+      $column = mysqli_real_escape_string($conn, $column);
+      $res = mysqli_query($conn, "SHOW COLUMNS FROM `{$table}` LIKE '{$column}'");
+      if (!$res) return false;
+      return mysqli_num_rows($res) > 0;
+  }
+
+  function count_between_safe($conn, $table, $from, $to, $extraWhere = '1=1') {
+      $tableEsc = mysqli_real_escape_string($conn, $table);
+      $fromEsc = mysqli_real_escape_string($conn, $from);
+      $toEsc = mysqli_real_escape_string($conn, $to);
+
+      if (!has_column($conn, $tableEsc, 'created_at')) {
+          return 0;
+      }
+
+      $sql = "SELECT COUNT(*) as n FROM `{$tableEsc}` WHERE {$extraWhere} AND created_at BETWEEN '{$fromEsc}' AND '{$toEsc} 23:59:59'";
+      return scalar_count($conn, $sql);
+  }
+
   // ===== THỐNG KÊ BÀI VIẾT =====
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC' AND created_at BETWEEN '$date_from' AND '$date_to 23:59:59'"));
-  $posts_now = $r['n'];
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC' AND created_at BETWEEN '$prev_from' AND '$prev_to 23:59:59'"));
-  $posts_prev = $r['n'];
-  $posts_total = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC'"))['n'];
+    $posts_now = count_between_safe($conn, 'blogs', $date_from, $date_to, "privacy_status='PUBLIC'");
+    $posts_prev = count_between_safe($conn, 'blogs', $prev_from, $prev_to, "privacy_status='PUBLIC'");
+    $posts_total = scalar_count($conn, "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC'");
 
   // ===== THỐNG KÊ BÌNH LUẬN =====
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM comments WHERE created_at BETWEEN '$date_from' AND '$date_to 23:59:59'"));
-  $cmts_now = $r['n'];
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM comments WHERE created_at BETWEEN '$prev_from' AND '$prev_to 23:59:59'"));
-  $cmts_prev = $r['n'];
-  $cmts_total = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM comments"))['n'];
+    $cmts_now = count_between_safe($conn, 'comments', $date_from, $date_to);
+    $cmts_prev = count_between_safe($conn, 'comments', $prev_from, $prev_to);
+    $cmts_total = scalar_count($conn, "SELECT COUNT(*) as n FROM comments");
 
   // ===== THỐNG KÊ LƯỢT THÍCH =====
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM favorites WHERE created_at BETWEEN '$date_from' AND '$date_to 23:59:59'"));
-  $likes_now = $r['n'];
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM favorites WHERE created_at BETWEEN '$prev_from' AND '$prev_to 23:59:59'"));
-  $likes_prev = $r['n'];
-  $likes_total = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM favorites"))['n'];
+    $likes_now = count_between_safe($conn, 'favorites', $date_from, $date_to);
+    $likes_prev = count_between_safe($conn, 'favorites', $prev_from, $prev_to);
+    $likes_total = scalar_count($conn, "SELECT COUNT(*) as n FROM favorites");
 
   // ===== THỐNG KÊ NGƯỜI DÙNG MỚI =====
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users WHERE created_at BETWEEN '$date_from' AND '$date_to 23:59:59'"));
-  $users_now = $r['n'];
-  $r = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users WHERE created_at BETWEEN '$prev_from' AND '$prev_to 23:59:59'"));
-  $users_prev = $r['n'];
+    $users_now = count_between_safe($conn, 'users', $date_from, $date_to);
+    $users_prev = count_between_safe($conn, 'users', $prev_from, $prev_to);
 
   // ===== TOP ĐỊA ĐIỂM =====
   $res_locs = mysqli_query($conn, "
@@ -63,7 +84,9 @@
       LIMIT 6
   ");
   $top_locs = [];
-  while ($r = mysqli_fetch_assoc($res_locs)) $top_locs[] = $r;
+    if ($res_locs) {
+            while ($r = mysqli_fetch_assoc($res_locs)) $top_locs[] = $r;
+    }
 
   // ===== PHÂN BỔ DANH MỤC =====
   $res_cats = mysqli_query($conn, "
@@ -74,7 +97,9 @@
       ORDER BY post_count DESC
   ");
   $cat_data = [];
-  while ($r = mysqli_fetch_assoc($res_cats)) $cat_data[] = $r;
+    if ($res_cats) {
+            while ($r = mysqli_fetch_assoc($res_cats)) $cat_data[] = $r;
+    }
 
   // ===== BIỂU ĐỒ ĐƯỜNG: 12 tháng gần nhất =====
   $chart_labels = $chart_posts = $chart_cmts = $chart_likes = [];
@@ -84,12 +109,9 @@
       $m_label = date('m/Y',    strtotime("-$i months"));
       $chart_labels[] = $m_label;
 
-      $chart_posts[] = mysqli_fetch_assoc(mysqli_query($conn,
-          "SELECT COUNT(*) as n FROM blogs WHERE privacy_status='PUBLIC' AND created_at BETWEEN '$m_start' AND '$m_end 23:59:59'"))['n'];
-      $chart_cmts[] = mysqli_fetch_assoc(mysqli_query($conn,
-          "SELECT COUNT(*) as n FROM comments WHERE created_at BETWEEN '$m_start' AND '$m_end 23:59:59'"))['n'];
-      $chart_likes[] = mysqli_fetch_assoc(mysqli_query($conn,
-          "SELECT COUNT(*) as n FROM favorites WHERE created_at BETWEEN '$m_start' AND '$m_end 23:59:59'"))['n'];
+      $chart_posts[] = count_between_safe($conn, 'blogs', $m_start, $m_end, "privacy_status='PUBLIC'");
+      $chart_cmts[] = count_between_safe($conn, 'comments', $m_start, $m_end);
+      $chart_likes[] = count_between_safe($conn, 'favorites', $m_start, $m_end);
   }
 
   // ===== DỮ LIỆU XUẤT EXCEL/PDF =====

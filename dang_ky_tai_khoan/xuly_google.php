@@ -94,8 +94,9 @@ if (!isset($_GET['code'])) {
             'full_name' => $full_name
         ];
 
-        $jwt = JWTHelper::createToken($tokenData);
-        setcookie("access_token", $jwt, time() + 86400, "/", "", false, true);
+        $jwt = JWTHelper::createToken($tokenData, null);
+        $cookieLifetime = time() + (10 * 365 * 24 * 60 * 60); // 10 năm
+        setcookie("access_token", $jwt, $cookieLifetime, "/", "", false, true);
         
         $_SESSION['user_id'] = $current_user_id; 
         

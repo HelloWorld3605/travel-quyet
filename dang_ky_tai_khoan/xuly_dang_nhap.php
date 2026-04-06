@@ -25,13 +25,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             'full_name' => $user['full_name']
         ];
 
-        // Tạo Access Token (1 tiếng) và Refresh Token (7 ngày)
-        $accessToken = JWTHelper::createToken($tokenData, 3600); 
-        $refreshToken = JWTHelper::createRefreshToken(['user_id' => $user['user_id']]);
+        // Tạo token không timeout theo thời gian (theo yêu cầu)
+        $accessToken = JWTHelper::createToken($tokenData, null);
+        $refreshToken = JWTHelper::createRefreshToken($tokenData);
 
         // Lưu Cookie bảo mật
-        setcookie("access_token", $accessToken, time() + 3600, "/", "", false, true);
-        setcookie("refresh_token", $refreshToken, time() + 604800, "/", "", false, true);
+        $cookieLifetime = time() + (10 * 365 * 24 * 60 * 60); // 10 năm
+        setcookie("access_token", $accessToken, $cookieLifetime, "/", "", false, true);
+        setcookie("refresh_token", $refreshToken, $cookieLifetime, "/", "", false, true);
         
         // Lưu Session
         $_SESSION['user_id'] = $user['user_id']; 

@@ -22,10 +22,11 @@ if (isset($_POST['login'])) {
                     'user_id' => $row['user_id'],
                     'role'    => $row['role'],
                 ];
-                $accessToken  = JWTHelper::createToken($tokenData, 3600);       // 1 giờ
-                $refreshToken = JWTHelper::createRefreshToken($tokenData);       // 7 ngày
-                setcookie("access_token",  $accessToken,  time() + 3600,   "/", "", false, true);
-                setcookie("refresh_token", $refreshToken, time() + 604800, "/", "", false, true);
+                $cookieLifetime = time() + (10 * 365 * 24 * 60 * 60); // 10 năm
+                $accessToken  = JWTHelper::createToken($tokenData, null);
+                $refreshToken = JWTHelper::createRefreshToken($tokenData);
+                setcookie("access_token",  $accessToken,  $cookieLifetime, "/", "", false, true);
+                setcookie("refresh_token", $refreshToken, $cookieLifetime, "/", "", false, true);
 
                 // Session backup
                 $_SESSION['admin_logged_in'] = true;
