@@ -17,7 +17,7 @@ if (container) {
   const scene = new THREE.Scene();
   const baseRotation = { x: -0.08, y: -0.9, z: -0.05 };
   const basePosition = { x: 0, y: 0 };
-  const MODEL_VISUAL_SCALE = 4.5;
+  const MODEL_VISUAL_SCALE = 4.1;
   const MAX_ROTATION_DELTA = 1 / 30;
   const CAMERA_DISTANCE_MULTIPLIER = {
     mobile: 3,
