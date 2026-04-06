@@ -130,6 +130,7 @@ if ($is_logged_in) {
             box-shadow: var(--header-shadow);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
+            z-index: 80 !important;
         }
 
         .site-logo {

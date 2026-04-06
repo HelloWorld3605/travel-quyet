@@ -7,6 +7,8 @@
     // ---- Lấy danh sách địa điểm & danh mục cho filter ----
     $res_locs = mysqli_query($conn, "SELECT * FROM locations ORDER BY name ASC");
     $res_cats = mysqli_query($conn, "SELECT * FROM categories ORDER BY name ASC");
+    $hero_location_total = $res_locs ? mysqli_num_rows($res_locs) : 0;
+    $hero_category_total = $res_cats ? mysqli_num_rows($res_cats) : 0;
 
     // ---- Lấy tham số tìm kiếm từ URL ----
     $search_kw    = trim($_GET['kw'] ?? '');
@@ -194,101 +196,218 @@ form button.bg-\[\#004370\]:hover {
     background: rgba(255, 255, 255, 0.3) !important;
 }
 
+.hero-slider-shell {
+    background:
+        radial-gradient(circle at 14% 18%, rgba(34, 211, 238, 0.24), transparent 22%),
+        radial-gradient(circle at 82% 16%, rgba(251, 191, 36, 0.18), transparent 20%),
+        linear-gradient(135deg, #021220 0%, #03223a 45%, #04111f 100%);
+}
+
+.hero-slider-shell::before,
+.hero-slider-shell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.hero-slider-shell::before {
+    background:
+        linear-gradient(120deg, rgba(2, 12, 27, 0.92) 0%, rgba(2, 18, 34, 0.82) 28%, rgba(2, 17, 31, 0.2) 62%, rgba(2, 17, 31, 0.58) 100%),
+        radial-gradient(circle at 24% 50%, rgba(14, 165, 233, 0.16), transparent 34%);
+    z-index: 11;
+}
+
+.hero-slider-shell::after {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 120px 120px;
+    mask-image: linear-gradient(115deg, transparent 0%, rgba(0, 0, 0, 0.88) 22%, rgba(0, 0, 0, 0.3) 72%, transparent 100%);
+    opacity: 0.28;
+    z-index: 12;
+}
+
+.hero-backdrop-image {
+    transform: scale(1.04);
+    filter: saturate(1.1) contrast(1.08);
+}
+
+.hero-3d-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+}
+
+.hero-3d-glow {
+    position: absolute;
+    right: 6%;
+    top: 8%;
+    width: min(38vw, 520px);
+    height: min(38vw, 520px);
+    border-radius: 9999px;
+    background:
+        radial-gradient(circle, rgba(125, 211, 252, 0.34) 0%, rgba(14, 165, 233, 0.16) 40%, transparent 72%);
+    filter: blur(10px);
+    opacity: 1;
+    z-index: 30;
+}
+
+.hero-3d-canvas {
+    position: absolute;
+    inset: -4% 2% -2% auto;
+    width: min(58%, 860px);
+    height: 108%;
+    z-index: 31;
+    pointer-events: auto;
+}
+
+.hero-3d-canvas canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.hero-kicker {
+    background: rgba(226, 232, 240, 0.92);
+    color: #082f49 !important;
+    box-shadow: 0 16px 42px rgba(15, 23, 42, 0.24);
+}
+
+.hero-top-chip {
+    color: rgba(226, 232, 240, 0.84) !important;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(14px);
+}
+
+.hero-copy {
+    color: rgba(226, 232, 240, 0.82) !important;
+}
+
+.hero-cta-primary {
+    background: linear-gradient(135deg, #67e8f9 0%, #fef08a 100%);
+    color: #082f49 !important;
+    box-shadow: 0 22px 44px rgba(103, 232, 249, 0.24);
+}
+
+.hero-cta-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 28px 56px rgba(103, 232, 249, 0.3);
+}
+
+.hero-cta-secondary {
+    color: #f8fafc !important;
+    background: rgba(15, 23, 42, 0.26);
+    border: 1px solid rgba(191, 219, 254, 0.26);
+    backdrop-filter: blur(14px);
+}
+
+.hero-cta-secondary:hover {
+    transform: translateY(-2px);
+    background: rgba(15, 23, 42, 0.38);
+}
+
+.hero-stat-card {
+    background: linear-gradient(180deg, rgba(8, 47, 73, 0.58) 0%, rgba(15, 23, 42, 0.48) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 24px 48px rgba(2, 6, 23, 0.16);
+}
+
+.hero-stat-label,
+.hero-stat-copy {
+    color: rgba(226, 232, 240, 0.8) !important;
+}
+
+.hero-stat-card strong {
+    color: #f8fafc;
+    display: block;
+}
+
+@media (max-width: 1024px) {
+    .hero-3d-canvas {
+        inset: 2% -4% -2% auto;
+        width: 68%;
+        height: 92%;
+    }
+}
+
+@media (max-width: 767px) {
+    .hero-slider-shell::before {
+        background: linear-gradient(180deg, rgba(2, 12, 27, 0.32) 0%, rgba(2, 12, 27, 0.58) 34%, rgba(2, 12, 27, 0.94) 100%);
+    }
+
+    .hero-slider-shell::after {
+        mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.18) 32%, rgba(0, 0, 0, 0.88) 100%);
+        background-size: 72px 72px;
+    }
+
+    .hero-3d-glow {
+        right: 50%;
+        top: auto;
+        bottom: 12%;
+        transform: translateX(50%);
+        width: 280px;
+        height: 280px;
+        opacity: 0.7;
+    }
+
+    .hero-3d-canvas {
+        inset: auto -18% -8% -8%;
+        width: auto;
+        height: 54%;
+        opacity: 0.86;
+    }
+}
+
 </style>
 
-<main class="w-full px-6 md:px-12 lg:px-20 py-8 overflow-x-hidden">
+<main class="w-full overflow-x-hidden">
 
-        <!-- Hero Slider (Khung ảnh lướt tự động) -->
-        <section class="relative h-[500px] w-full rounded-[2.5rem] overflow-hidden mb-6 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.3)] group border border-white/20">
+        <!-- Hero Banner -->
+        <section class="hero-slider-shell relative min-h-[calc(100svh-4rem)] w-full overflow-hidden mb-8 group border-y border-white/15">
             
-            <!-- Danh sách ảnh Slider -->
-            <div id="hero-slider" class="absolute inset-0 w-full h-full bg-slate-900">
-                <img class="hero-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-100" src="https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=1600&q=80" alt="Đà Lạt">
-                <img class="hero-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-0" src="https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=1600&q=80" alt="Đà Nẵng">
-                <img class="hero-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-0" src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1600&q=80" alt="Hạ Long">
-                <img class="hero-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 opacity-0" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600&q=80" alt="Phú Quốc">
+            <!-- Ảnh nền cố định -->
+            <div class="absolute inset-0 w-full h-full bg-slate-900">
+                <img class="hero-backdrop-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1800&q=80" alt="Toan canh du lich Viet Nam">
             </div>
 
-            <!-- Lớp phủ bóng tối (kính mờ) -->
-            <div class="absolute inset-0 bg-gradient-to-t from-[#004370]/90 via-[#004370]/30 to-transparent z-10 pointer-events-none"></div>
-            
-            <!-- Nội dung thay đổi theo ảnh -->
-            <div class="absolute inset-0 flex flex-col justify-end p-12 max-w-3xl text-white z-20 pointer-events-none">
-                <span class="bg-[#d4e3ff]/90 text-[#004370] px-5 py-2 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] mb-6 inline-block shadow-sm w-max backdrop-blur-md">ĐIỂM ĐẾN NỔI BẬT</span>
-                <h1 class="text-5xl lg:text-7xl font-black tracking-tighter mb-4 leading-tight text-white drop-shadow-xl" id="slider-title">Đà Lạt</h1>
-                <p class="text-lg lg:text-xl font-medium opacity-100 italic leading-relaxed drop-shadow-lg" id="slider-desc">
-                    Khám phá thành phố ngàn hoa với vẻ đẹp mộng mơ, không khí se lạnh mây mù giăng lối.
-                </p>
-                
-                <!-- Chấm điều hướng -->
-                <div class="flex gap-3 mt-8 pointer-events-auto" id="slider-dots"></div>
+            <div class="hero-3d-stage" aria-hidden="true">
+                <div class="hero-3d-glow"></div>
+                <div id="hero-plane-viewer" class="hero-3d-canvas"></div>
             </div>
-            
-            <!-- Script tự động trượt -->
-            <script>
-                document.addEventListener('DOMContentLoaded', () => {
-                    const slides = document.querySelectorAll('.hero-slide');
-                    const dotsContainer = document.getElementById('slider-dots');
-                    const titleText = document.getElementById('slider-title');
-                    const descText = document.getElementById('slider-desc');
-                    
-                    // Nội dung tương ứng cho từng ảnh
-                    const slideData = [
-                        { title: 'Đà Lạt', desc: 'Khám phá thành phố ngàn hoa với vẻ đẹp mộng mơ, không khí se lạnh sương mù giăng lối.' },
-                        { title: 'Đà Nẵng', desc: 'Thành phố đáng sống với những cây cầu hoa lệ và những bãi biển trải dài tuyệt đẹp.' },
-                        { title: 'Hạ Long', desc: 'Kỳ quan thiên nhiên thế giới với hàng ngàn hòn đảo đá vôi kỳ vĩ trên biển xanh lam.' },
-                        { title: 'Phú Quốc', desc: 'Thiên đường đảo ngọc, nơi có những bãi cát trắng mịn màng và hoàng hôn lãng mạn.' }
-                    ];
 
-                    let currentSlide = 0;
+            <!-- Nội dung Hero -->
+            <div class="absolute inset-0 z-20 flex items-center px-6 py-8 md:px-12 md:py-10 lg:px-20 lg:py-12">
+                <div class="w-full max-w-3xl lg:max-w-[52%] lg:pr-10 pointer-events-auto">
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-black tracking-[-0.05em] leading-[0.98] text-white drop-shadow-[0_18px_42px_rgba(0,0,0,0.36)]">
+                        Bay qua Việt Nam,
+                        <span class="block text-cyan-100">chọn hành trình đáng nhớ.</span>
+                    </h1>
+                    <p class="hero-copy mt-4 text-sm md:text-base lg:text-lg font-medium leading-relaxed max-w-xl">
+                        Một hero tĩnh toàn khung với mô hình máy bay 3D, lối vào nhanh tới điểm đến, bài viết cộng đồng và công cụ lên lịch trình cho chuyến đi tiếp theo.
+                    </p>
 
-                    // Khởi tạo chấm nhỏ điều hướng
-                    slides.forEach((_, idx) => {
-                        const dot = document.createElement('button');
-                        dot.className = `w-2 h-2 rounded-full transition-all duration-500 ${idx === 0 ? 'bg-white w-10 shadow-[0_0_12px_rgba(255,255,255,0.9)]' : 'bg-white/40 hover:bg-white/60'}`;
-                        dot.onclick = () => goToSlide(idx);
-                        dotsContainer.appendChild(dot);
-                    });
-                    const dots = dotsContainer.children;
+                    <div class="flex flex-wrap gap-3 mt-8 pointer-events-auto">
+                        <a href="explore.php" class="hero-cta-primary inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-black uppercase tracking-[0.18em] transition-all duration-300">
+                            <span class="material-symbols-outlined text-[18px]">travel_explore</span>
+                            Khám Phá Ngay
+                        </a>
+                        <a href="trip-plan.php" class="hero-cta-secondary inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-black uppercase tracking-[0.18em] transition-all duration-300">
+                            <span class="material-symbols-outlined text-[18px]">map</span>
+                            Lên Lịch Trình
+                        </a>
+                    </div>
+                </div>
 
-                    // Hàm chuyển đổi ảnh
-                    function goToSlide(index) {
-                        // Tắt ảnh cũ
-                        slides[currentSlide].classList.remove('opacity-100');
-                        slides[currentSlide].classList.add('opacity-0');
-                        dots[currentSlide].classList.remove('bg-white', 'w-10', 'shadow-[0_0_12px_rgba(255,255,255,0.9)]');
-                        dots[currentSlide].classList.add('bg-white/40');
-
-                        // Cập nhật chỉ số mới
-                        currentSlide = index;
-
-                        // Bật ảnh mới
-                        slides[currentSlide].classList.remove('opacity-0');
-                        slides[currentSlide].classList.add('opacity-100');
-                        dots[currentSlide].classList.remove('bg-white/40');
-                        dots[currentSlide].classList.add('bg-white', 'w-10', 'shadow-[0_0_12px_rgba(255,255,255,0.9)]');
-                        
-                        // Thay đổi Text
-                        titleText.style.opacity = 0;
-                        descText.style.opacity = 0;
-                        setTimeout(() => {
-                            titleText.innerText = slideData[currentSlide].title;
-                            descText.innerText = slideData[currentSlide].desc;
-                            titleText.style.transition = 'opacity 0.5s';
-                            descText.style.transition = 'opacity 0.5s';
-                            titleText.style.opacity = 1;
-                            descText.style.opacity = 1;
-                        }, 300);
-                    }
-
-                    // Tự động lướt sau mỗi 5 giây
-                    setInterval(() => {
-                        let next = (currentSlide + 1) % slides.length;
-                        goToSlide(next);
-                    }, 5000);
-                });
-            </script>
+            </div>
         </section>
+
+        <div class="px-6 md:px-12 lg:px-20 pb-8">
 
         <!-- === QUICK DESTINATION CHIPS === -->
         <div class="flex flex-wrap gap-3 mb-8" id="quick-destinations">
@@ -550,6 +669,8 @@ form button.bg-\[\#004370\]:hover {
         </div>
         <?php endif; ?>
 
+        </div>
 </main>
 
+<script type="module" src="assets/js/home-hero-3d.js?v=<?php echo filemtime(__DIR__ . '/assets/js/home-hero-3d.js'); ?>"></script>
 <?php include 'includes/footer.php'; ?>
