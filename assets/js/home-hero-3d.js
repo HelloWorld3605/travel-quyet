@@ -5,20 +5,20 @@ import { OrbitControls } from "../vendor/three/examples/jsm/controls/OrbitContro
 const container = document.getElementById("hero-plane-viewer");
 
 if (container) {
-  const visibilityTarget =
-    container.closest(".hero-slider-shell") || container;
+  const visibilityTarget = container.closest(".hero-slider-shell") || container;
   const query = new URLSearchParams(window.location.search);
   const DEBUG_3D =
     query.has("hero3dDebug") || localStorage.getItem("hero3dDebug") === "1";
 
   const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
+    "(prefers-reduced-motion: reduce)",
   ).matches;
   const hasFloatingMotion = !prefersReducedMotion;
   const scene = new THREE.Scene();
   const baseRotation = { x: -0.08, y: -0.9, z: -0.05 };
   const basePosition = { x: 0, y: 0 };
-  const MODEL_VISUAL_SCALE = 6;
+  const MODEL_VISUAL_SCALE = 4.5;
+  const MAX_ROTATION_DELTA = 1 / 30;
   const CAMERA_DISTANCE_MULTIPLIER = {
     mobile: 3,
     desktop: 2.25,
@@ -75,7 +75,7 @@ if (container) {
   planePivot.rotation.set(baseRotation.x, baseRotation.y, baseRotation.z);
   scene.add(planePivot);
 
-  const clock = new THREE.Clock();
+  const clock = new THREE.Clock(false);
   const loader = new GLTFLoader();
   const moduleScript = document.querySelector('script[src*="home-hero-3d.js"]');
   const moduleUrl = moduleScript
@@ -89,6 +89,7 @@ if (container) {
   let isInViewport = true;
   let isPageVisible = document.visibilityState !== "hidden";
   let isRenderingFrame = false;
+  let floatingElapsed = 0;
   let resizeObserver = null;
   let visibilityObserver = null;
 
@@ -143,7 +144,7 @@ if (container) {
     camera.position.set(
       controls.target.x + (isMobile ? 0.08 : 0.16),
       controls.target.y + planeRadius * 0.18,
-      controls.target.z + cameraDistance
+      controls.target.z + cameraDistance,
     );
     camera.lookAt(controls.target);
     camera.updateProjectionMatrix();
@@ -205,14 +206,14 @@ if (container) {
       return;
     }
 
-    const deltaTime = clock.getDelta();
-    const elapsed = clock.elapsedTime;
+    const deltaTime = Math.min(clock.getDelta(), MAX_ROTATION_DELTA);
+    floatingElapsed += deltaTime;
 
     if (hasFloatingMotion) {
       planePivot.position.set(
         basePosition.x,
-        basePosition.y + Math.sin(elapsed * 0.88) * 0.05,
-        0
+        basePosition.y + Math.sin(floatingElapsed * 0.88) * 0.05,
+        0,
       );
     } else {
       planePivot.position.set(basePosition.x, basePosition.y, 0);
@@ -228,6 +229,10 @@ if (container) {
     if (frameHandle !== null) {
       window.cancelAnimationFrame(frameHandle);
       frameHandle = null;
+    }
+
+    if (clock.running) {
+      clock.stop();
     }
   }
 
@@ -246,6 +251,7 @@ if (container) {
       return;
     }
 
+    clock.start();
     frameHandle = window.requestAnimationFrame(animate);
     renderFrame();
   }
@@ -357,7 +363,7 @@ if (container) {
       console.error("Hero 3D failed to load:", error);
       showDebugState("error");
       container.style.opacity = "0";
-    }
+    },
   );
 
   function handleViewportChange() {
@@ -421,7 +427,7 @@ if (container) {
 
     document.removeEventListener(
       "visibilitychange",
-      handleDocumentVisibilityChange
+      handleDocumentVisibilityChange,
     );
     controls.dispose();
     renderer.dispose();

@@ -229,8 +229,9 @@ form button.bg-\[\#004370\]:hover {
 }
 
 .hero-backdrop-image {
-    transform: scale(1.04);
+    transform: translateY(3%) scale(1.01);
     filter: saturate(1.1) contrast(1.08);
+    object-position: center center;
 }
 
 .hero-3d-stage {
@@ -256,8 +257,8 @@ form button.bg-\[\#004370\]:hover {
 
 .hero-3d-canvas {
     position: absolute;
-    inset: -4% 2% -2% auto;
-    width: min(58%, 860px);
+    inset: -4% -1% -2% auto;
+    width: min(70%, 1020px);
     height: 108%;
     z-index: 31;
     pointer-events: auto;
@@ -330,8 +331,8 @@ form button.bg-\[\#004370\]:hover {
 
 @media (max-width: 1024px) {
     .hero-3d-canvas {
-        inset: 2% -4% -2% auto;
-        width: 68%;
+        inset: 2% -7% -2% auto;
+        width: 80%;
         height: 92%;
     }
 }
@@ -369,11 +370,11 @@ form button.bg-\[\#004370\]:hover {
 <main class="w-full overflow-x-hidden">
 
         <!-- Hero Banner -->
-        <section class="hero-slider-shell relative min-h-[calc(100svh-4rem)] w-full overflow-hidden mb-8 group border-y border-white/15">
+        <section class="hero-slider-shell relative h-[100svh] min-h-[100svh] w-full overflow-hidden -mt-16 mb-8 group border-y border-white/15">
             
             <!-- Ảnh nền cố định -->
             <div class="absolute inset-0 w-full h-full bg-slate-900">
-                <img class="hero-backdrop-image absolute inset-0 w-full h-full object-cover" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1800&q=80" alt="Toan canh du lich Viet Nam">
+                <img class="hero-backdrop-image absolute inset-0 w-full h-full object-cover" src="assets/img/b%E1%BA%A7u%20tr%E1%BB%9Di.jpg" alt="Toan canh bau troi Viet Nam">
             </div>
 
             <div class="hero-3d-stage" aria-hidden="true">
