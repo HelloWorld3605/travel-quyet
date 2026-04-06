@@ -113,8 +113,8 @@ $query_fav = mysqli_query($conn, "
                         'https://ui-avatars.com/api/?name=' . urlencode($post['full_name']) . '&background=004370&color=fff'
                     );
             ?>
-                <article class="group relative bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-xl hover:shadow-[#004370]/10 border border-slate-100 transition-all duration-500 hover:-translate-y-2">
-                    <div class="h-64 relative overflow-hidden">
+                <article class="group site-sync-card relative bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-xl hover:shadow-[#004370]/10 border border-slate-100 transition-all duration-500 hover:-translate-y-2">
+                    <div class="site-sync-media relative overflow-hidden">
                         <?php if (!empty($cover_src)): ?>
                             <img src="<?php echo htmlspecialchars($cover_src); ?>"
                                  class="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-110" alt="">

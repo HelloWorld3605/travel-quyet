@@ -169,6 +169,13 @@ form.bg-white, .group.bg-white, .bg-slate-50 {
     box-sizing: border-box;
 }
 
+.homepage-blog-grid .site-sync-card {
+    max-width: none !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
 /* Input, Select của tìm kiếm */
 form input, form select, form .bg-\[\#f8fafc\] {
     background: rgba(255, 255, 255, 0.1) !important;
@@ -437,45 +444,7 @@ Mỗi chuyến đi là một câu chuyện. Khám phá vẻ đẹp Việt Nam th
         </section>
 
         <div class="px-6 md:px-12 lg:px-20 pb-8">
-
-        <!-- === QUICK DESTINATION CHIPS === -->
-        <div class="flex flex-wrap gap-3 mb-8" id="quick-destinations">
-            <span class="text-xs font-black text-white/60 uppercase tracking-widest self-center mr-2">Khám phá nhanh:</span>
-            <?php
-            $quick_destinations = [
-                ['label' => '✈️ Đà Lạt',    'loc' => 'Da Lat'],
-                ['label' => '🏖️ Đà Nẵng',   'loc' => 'Da Nang'],
-                ['label' => '⛵ Hạ Long',    'loc' => 'Ha Long'],
-                ['label' => '🌴 Phú Quốc',   'loc' => 'Phu Quoc'],
-                ['label' => '🏙️ Hà Nội',    'loc' => 'Ha Noi'],
-                ['label' => '🌆 Hội An',     'loc' => 'Hoi An'],
-                ['label' => '🌊 Nha Trang',  'loc' => 'Nha Trang'],
-                ['label' => '🏔️ Sapa',       'loc' => 'Sa Pa'],
-            ];
-            mysqli_data_seek($res_locs, 0);
-            $all_locs = [];
-            while ($l = mysqli_fetch_assoc($res_locs)) {
-                $all_locs[mb_strtolower($l['name'], 'UTF-8')] = $l['location_id'];
-            }
-            foreach ($quick_destinations as $dest):
-                $loc_id = '';
-                foreach ($all_locs as $name => $id) {
-                    if (str_contains($name, mb_strtolower(explode(' ', $dest['loc'])[0], 'UTF-8'))) {
-                        $loc_id = $id; break;
-                    }
-                }
-                $is_active = ($search_loc == $loc_id && !empty($loc_id));
-                $chip_href = 'index.php?' . http_build_query(['location' => $loc_id, 'page' => 1]);
-            ?>
-            <a href="<?php echo htmlspecialchars($chip_href); ?>"
-               class="px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 border backdrop-blur-sm
-                      <?php echo $is_active
-                          ? 'bg-white text-[#004370] border-white shadow-lg scale-105'
-                          : 'bg-white/10 text-white border-white/20 hover:bg-white/25 hover:border-white/40 hover:scale-105'; ?>">
-                <?php echo $dest['label']; ?>
-            </a>
-            <?php endforeach; ?>
-        </div>
+       
 
         <!-- ===== SEARCH & FILTER ===== -->
         <form method="GET" action="index.php" class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 mb-8">
@@ -579,7 +548,7 @@ Mỗi chuyến đi là một câu chuyện. Khám phá vẻ đẹp Việt Nam th
         <?php endif; ?>
 
         <!-- Blog Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 mb-10">
+        <div class="homepage-blog-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 mb-10">
         <?php if ($res_list && mysqli_num_rows($res_list) > 0): ?>
             <?php while ($post = mysqli_fetch_assoc($res_list)): 
                 $cover_src  = get_img_url($post['image_url']);
@@ -588,8 +557,8 @@ Mỗi chuyến đi là một câu chuyện. Khám phá vẻ đẹp Việt Nam th
                 );
             ?>
             <a href="post-detail.php?id=<?php echo $post['blog_id']; ?>"
-                    class="group blog-card bg-white rounded-none overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/10 block max-w-[340px] w-full mx-auto">
-                <div class="relative aspect-square overflow-hidden bg-slate-100">
+                    class="group blog-card site-sync-card bg-white rounded-none overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-primary/10 block max-w-[340px] w-full mx-auto">
+                <div class="site-sync-media relative aspect-square overflow-hidden bg-slate-100">
                     <?php if (!empty($cover_src)): ?>
                         <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                              src="<?php echo htmlspecialchars($cover_src); ?>" alt="">

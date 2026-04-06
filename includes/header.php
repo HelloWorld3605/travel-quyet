@@ -248,6 +248,41 @@ if ($is_logged_in) {
             color: #dc2626 !important;
         }
 
+        /* Shared card style to keep card UI consistent with index */
+        .site-sync-card {
+            border: 8px solid #ffffff !important;
+            border-radius: 0 !important;
+            overflow: hidden;
+            max-width: 340px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .site-sync-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 24px 40px rgba(15, 23, 42, 0.2);
+        }
+
+        .site-sync-media {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            background: #e2e8f0;
+        }
+
+        .site-sync-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.7s ease;
+        }
+
+        .site-sync-card:hover .site-sync-media img {
+            transform: scale(1.1);
+        }
+
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }

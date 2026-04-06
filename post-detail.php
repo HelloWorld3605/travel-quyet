@@ -85,7 +85,7 @@ include 'includes/header.php';
 ?>
 
 <main class="pt-0 pb-20 bg-surface">
-    <header class="relative w-full h-[100svh] overflow-hidden">
+    <header class="relative w-full h-[calc(100svh-4rem)] min-h-[calc(100svh-4rem)] overflow-hidden">
         <?php if ($cover_img): ?>
             <img src="<?php echo htmlspecialchars($cover_img); ?>" class="w-full h-full object-cover" alt="Cover Image">
         <?php else: ?>

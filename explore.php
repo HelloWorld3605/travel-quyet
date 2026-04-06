@@ -107,6 +107,15 @@ $guide_sections = [];
 $section_images_map = [];
 $guide_faqs = [];
 $related_guides = [];
+$per_page = 9;
+$current_page = max(1, (int)($_GET['page'] ?? 1));
+$total_pages = 1;
+
+function build_explore_query(array $extra = []): string
+{
+    $params = array_merge($_GET, $extra);
+    return http_build_query(array_filter($params, static fn($v) => $v !== '' && $v !== null));
+}
 
 if ($guide_slug !== '') {
     $safe_slug = mysqli_real_escape_string($conn, $guide_slug);
@@ -192,20 +201,40 @@ if ($guide_detail === null) {
 
     $where_sql = implode(' AND ', $where);
 
+    $sql_total = "SELECT COUNT(*) AS total FROM travel_guides WHERE $where_sql";
+    $res_total = mysqli_query($conn, $sql_total);
+    $total_results = $res_total ? (int)(mysqli_fetch_assoc($res_total)['total'] ?? 0) : 0;
+    $total_pages = max(1, (int)ceil($total_results / $per_page));
+
+    if ($current_page > $total_pages) {
+        $current_page = $total_pages;
+    }
+
+    $offset = ($current_page - 1) * $per_page;
+
     $sql_guides = "SELECT guide_id, title, slug, summary, cover_image_url, province, region, best_time, budget_min, budget_max, updated_at
                    FROM travel_guides
                    WHERE $where_sql
-                   ORDER BY updated_at DESC";
+                   ORDER BY updated_at DESC
+                   LIMIT $per_page OFFSET $offset";
     $res_guides = mysqli_query($conn, $sql_guides);
 
     if ($res_guides) {
         while ($row = mysqli_fetch_assoc($res_guides)) {
             $guides[] = $row;
         }
-        $total_results = count($guides);
     }
 }
 ?>
+
+<style>
+    .explore-guide-grid .site-sync-card {
+        max-width: none !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+</style>
 
 <main class="pt-0 pb-24 md:pb-0 min-h-screen bg-gradient-to-b from-[#f3f8ff] via-[#f8fbff] to-white">
 
@@ -380,10 +409,10 @@ if ($guide_detail === null) {
         </div>
 
         <?php if (!empty($guides)): ?>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
+            <div class="explore-guide-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
                 <?php foreach ($guides as $item): ?>
-                    <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block aspect-square">
-                        <div class="h-[44%] overflow-hidden relative">
+                    <a href="explore.php?guide=<?php echo urlencode($item['slug']); ?>" class="group site-sync-card bg-white overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 block">
+                        <div class="site-sync-media w-full overflow-hidden relative" style="aspect-ratio: 16/10;">
                             <img src="<?php echo h(guide_cover($item['cover_image_url'])); ?>" alt="Ảnh cẩm nang" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onerror="this.onerror=null;this.src='<?php echo h(placeholder_image('Cẩm nang du lịch')); ?>';"/>
                             <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent pointer-events-none"></div>
                             <div class="absolute left-4 bottom-4 flex gap-2">
@@ -392,7 +421,7 @@ if ($guide_detail === null) {
                             </div>
                         </div>
 
-                        <div class="p-5 h-[56%] flex flex-col min-h-0">
+                        <div class="p-5 flex flex-col min-h-0">
                             <h3 class="text-lg font-black text-[#004370] leading-tight mb-2 overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;"><?php echo h($item['title']); ?></h3>
                             <p class="text-sm text-slate-500 font-medium leading-relaxed overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;"><?php echo h($item['summary']); ?></p>
 
@@ -407,6 +436,36 @@ if ($guide_detail === null) {
                     </a>
                 <?php endforeach; ?>
             </div>
+
+            <?php if ($total_pages > 1): ?>
+                <div class="mt-12 flex flex-wrap items-center justify-center gap-2">
+                    <?php
+                        $prev_page = max(1, $current_page - 1);
+                        $next_page = min($total_pages, $current_page + 1);
+                    ?>
+
+                    <a href="explore.php?<?php echo h(build_explore_query(['page' => $prev_page])); ?>"
+                       class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm font-black <?php echo $current_page <= 1 ? 'pointer-events-none opacity-40' : 'hover:bg-slate-50'; ?>">
+                        Trước
+                    </a>
+
+                    <?php
+                        $start_page = max(1, $current_page - 2);
+                        $end_page = min($total_pages, $current_page + 2);
+                        for ($p = $start_page; $p <= $end_page; $p++):
+                    ?>
+                        <a href="explore.php?<?php echo h(build_explore_query(['page' => $p])); ?>"
+                           class="min-w-[40px] text-center px-3 py-2 rounded-xl border text-sm font-black transition-colors <?php echo $p === $current_page ? 'bg-[#004370] border-[#004370] text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'; ?>">
+                            <?php echo $p; ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <a href="explore.php?<?php echo h(build_explore_query(['page' => $next_page])); ?>"
+                       class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm font-black <?php echo $current_page >= $total_pages ? 'pointer-events-none opacity-40' : 'hover:bg-slate-50'; ?>">
+                        Sau
+                    </a>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <div class="text-center py-20 bg-white rounded-[2rem] border border-slate-100 shadow-sm">
                 <span class="material-symbols-outlined text-6xl text-slate-300 mb-4 block">travel_explore</span>

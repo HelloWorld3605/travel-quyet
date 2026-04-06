@@ -19,46 +19,121 @@
 <script src="https://cdn.ckeditor.com/ckeditor5/39.0.1/classic/ckeditor.js"></script>
 
 <style>
-    .ck-editor__editable_inline { min-height: 400px !important; border-bottom-left-radius: 1.5rem !important; border-bottom-right-radius: 1.5rem !important; padding: 2rem !important; color: #1e293b; font-size: 15px; }
-    .ck-toolbar { border-top-left-radius: 1.5rem !important; border-top-right-radius: 1.5rem !important; background: #f8fafc !important; border: 1px solid #f1f5f9 !important; padding: 0.8rem 1rem !important; }
-    .ck.ck-editor__main>.ck-editor__editable:not(.ck-focused) { border: 1px solid #f1f5f9 !important; }
-    .ck.ck-editor__main>.ck-editor__editable.ck-focused { border: 2px solid #d4e3ff !important; outline: none; }
+    .create-shell {
+        background:
+            radial-gradient(1200px 400px at 100% -5%, #dbeafe 0%, rgba(219, 234, 254, 0) 65%),
+            radial-gradient(1000px 500px at -10% 15%, #e0f2fe 0%, rgba(224, 242, 254, 0) 70%),
+            linear-gradient(180deg, #f8fbff 0%, #f3f8ff 50%, #f7f9fb 100%);
+    }
+
+    .create-card {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(2px);
+        border: 1px solid #e8eef7;
+        box-shadow: 0 18px 45px -28px rgba(10, 32, 72, 0.28);
+    }
+
+    .floating-ring {
+        position: absolute;
+        border-radius: 9999px;
+        pointer-events: none;
+        z-index: 0;
+        filter: blur(0.3px);
+    }
+
+    .field-label {
+        letter-spacing: 0.12em;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #37618a;
+        margin-bottom: 0.55rem;
+    }
+
+    .field-hint {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 0.45rem;
+        line-height: 1.45;
+    }
+
+    .soft-input {
+        width: 100%;
+        background: #f3f6fa;
+        border: 1px solid #e7edf5;
+        border-radius: 0.95rem;
+        color: #1e293b;
+        font-weight: 600;
+        outline: none;
+        transition: all 0.2s ease;
+    }
+
+    .soft-input:focus {
+        border-color: #bfdbfe;
+        box-shadow: 0 0 0 3px rgba(191, 219, 254, 0.45);
+        background: #ffffff;
+    }
+
+    .upload-dropzone {
+        background-image: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%);
+        transition: all 0.2s ease;
+    }
+
+    .upload-dropzone:hover {
+        border-color: #93c5fd;
+        background-image: linear-gradient(135deg, #eff6ff 0%, #eaf4ff 100%);
+    }
+
+    .ck-editor__editable_inline { min-height: 400px !important; border-bottom-left-radius: 1.2rem !important; border-bottom-right-radius: 1.2rem !important; padding: 1.7rem !important; color: #1e293b; font-size: 15px; }
+    .ck-toolbar { border-top-left-radius: 1.2rem !important; border-top-right-radius: 1.2rem !important; background: #f8fafc !important; border: 1px solid #e6edf6 !important; padding: 0.75rem 0.95rem !important; }
+    .ck.ck-editor__main>.ck-editor__editable:not(.ck-focused) { border: 1px solid #e6edf6 !important; }
+    .ck.ck-editor__main>.ck-editor__editable.ck-focused { border: 2px solid #bfdbfe !important; outline: none; }
 </style>
 
-<div class="bg-[#f7f9fb] min-h-screen font-['Be_Vietnam_Pro'] pb-24 pt-10">
-    <div class="max-w-[1300px] mx-auto px-6 lg:px-10">
+<div class="create-shell relative min-h-screen font-['Be_Vietnam_Pro'] pb-24 pt-10 overflow-hidden">
+    <span class="floating-ring w-72 h-72 bg-blue-100/50 -top-16 -left-16"></span>
+    <span class="floating-ring w-60 h-60 bg-cyan-100/55 top-24 right-[-80px]"></span>
+    <div class="relative z-10 max-w-[1320px] mx-auto px-5 lg:px-10">
         
-        <div class="mb-10">
-            <h1 class="text-4xl font-black text-[#004370] tracking-tighter mb-2 uppercase">Viết Bài Mới</h1>
-            <p class="text-slate-500 font-medium italic">Kể lại hành trình rực rỡ của bạn tại Việt Nam.</p>
+        <div class="mb-10 lg:mb-12">
+            <div class="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#1d4f7a] shadow-sm">
+                <span class="material-symbols-outlined text-sm">edit_square</span>
+                Tạo bài viết hành trình
+            </div>
+            <h1 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-black text-[#003a63] tracking-tight leading-tight">Viết Bài Mới</h1>
+            <p class="mt-3 max-w-2xl text-slate-600 font-medium leading-relaxed">Ghi lại câu chuyện của bạn với nội dung rõ ràng, ảnh đẹp và thông tin hữu ích để truyền cảm hứng cho cộng đồng du lịch.</p>
         </div>
 
-        <form action="xuly-tao-bai.php" method="POST" enctype="multipart/form-data" class="flex flex-col lg:flex-row gap-10">
+        <form action="xuly-tao-bai.php" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8">
             
-            <div class="lg:w-2/3 space-y-8">
-                <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
-                    <label class="block text-[11px] font-black text-[#004370] uppercase tracking-widest mb-3 ml-2">Tiêu Đề Bài Viết</label>
+            <div class="lg:col-span-8 space-y-7">
+                <div class="create-card rounded-[1.65rem] p-6 md:p-8">
+                    <label class="field-label block ml-1">Tiêu Đề Bài Viết</label>
                     <input type="text" name="title" placeholder="Ví dụ: Hoàng hôn rực rỡ trên đỉnh Tà Xùa..." required
-                        class="w-full bg-[#f2f4f6] border-none rounded-2xl py-4 px-6 text-base font-bold text-[#1e293b] outline-none focus:ring-2 focus:ring-[#d4e3ff]">
+                        class="soft-input py-4 px-5 md:px-6 text-base rounded-2xl">
+                    <p class="field-hint">Tiêu đề ngắn gọn, có điểm nhấn sẽ giúp bài viết thu hút hơn trên trang chủ.</p>
                 </div>
 
-                <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
-                    <label class="block text-[11px] font-black text-[#004370] uppercase tracking-widest mb-4 ml-2 italic underline">Nội dung câu chuyện</label>
+                <div class="create-card rounded-[1.65rem] p-6 md:p-8">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <label class="field-label block ml-1 mb-0">Nội dung câu chuyện</label>
+                        <span class="text-[11px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Tối thiểu 50 ký tự</span>
+                    </div>
                     <div id="editor-container" class="relative">
                         <textarea name="content" id="editor"></textarea>
                     </div>
                 </div>
             </div>
 
-            <div class="lg:w-1/3 space-y-8">
-                <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
-                    <h3 class="flex items-center gap-2 text-sm font-black text-[#004370] uppercase tracking-widest mb-6 border-b pb-4 border-slate-50">
+            <div class="lg:col-span-4 space-y-7 lg:sticky lg:top-24 self-start">
+                <div class="create-card rounded-[1.65rem] p-6 md:p-7">
+                    <h3 class="flex items-center gap-2 text-sm font-black text-[#004370] uppercase tracking-widest mb-6 border-b pb-4 border-slate-100">
                         <span class="material-symbols-outlined text-lg">tune</span> Cài đặt
                     </h3>
                     <div class="space-y-5">
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Danh Mục</label>
-                            <select name="category_id" required class="w-full bg-[#f2f4f6] border-none rounded-xl py-3.5 px-5 text-sm font-bold text-[#1e293b] outline-none cursor-pointer">
+                            <label class="field-label block ml-1">Danh Mục</label>
+                            <select name="category_id" required class="soft-input py-3.5 px-4 text-sm cursor-pointer">
                                 <option value="">Chọn danh mục</option>
                                 <?php while($cate = mysqli_fetch_assoc($query_cate)): ?>
                                     <option value="<?php echo $cate['category_id']; ?>"><?php echo $cate['name']; ?></option>
@@ -67,52 +142,53 @@
                         </div>
 
                         <div class="relative">
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Địa Điểm</label>
+                            <label class="field-label block ml-1">Địa Điểm</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-blue-400 text-lg">location_on</span>
                                 <input type="text" id="loc_input" placeholder="Gõ để tìm địa điểm..." autocomplete="off" required
-                                    class="w-full bg-[#f2f4f6] border-none rounded-xl py-3.5 pl-12 pr-5 text-sm font-bold text-[#1e293b] outline-none focus:ring-2 focus:ring-[#d4e3ff]">
+                                    class="soft-input py-3.5 pl-12 pr-5 text-sm">
                             </div>
                             <input type="hidden" name="location_id" id="loc_id_hidden">
                             <div id="loc_suggest" class="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl z-50 overflow-hidden hidden border border-slate-100 max-h-48 overflow-y-auto"></div>
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Chi phí (VNĐ)</label>
+                            <label class="field-label block ml-1">Chi phí (VNĐ)</label>
                             <div class="relative">
                                 <input type="number" name="cost" placeholder="Ví dụ: 2500000" min="0"
-                                    class="w-full bg-[#f2f4f6] border-none rounded-xl py-3.5 pl-5 pr-14 text-sm font-bold text-[#1e293b] outline-none focus:ring-2 focus:ring-[#d4e3ff]">
+                                    class="soft-input py-3.5 pl-5 pr-14 text-sm">
                                 <span class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400 uppercase">VNĐ</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
-                    <h3 class="flex items-center gap-2 text-sm font-black text-[#004370] uppercase tracking-widest mb-6 border-b pb-4 border-slate-50">
+                <div class="create-card rounded-[1.65rem] p-6 md:p-7">
+                    <h3 class="flex items-center gap-2 text-sm font-black text-[#004370] uppercase tracking-widest mb-6 border-b pb-4 border-slate-100">
                         <span class="material-symbols-outlined text-lg">photo_library</span> Hình ảnh
                     </h3>
                     
                     <div class="mb-6">
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Ảnh bìa đại diện *</label>
-                        <label class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-200 rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors relative overflow-hidden group">
+                        <label class="field-label block ml-1">Ảnh bìa đại diện *</label>
+                        <label class="upload-dropzone flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-200 rounded-2xl cursor-pointer transition-colors relative overflow-hidden group">
                             <span id="upload_icon" class="material-symbols-outlined text-[#004370] text-3xl group-hover:scale-110 transition-transform">add_photo_alternate</span>
+                            <span class="mt-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tải lên ảnh bìa rõ nét</span>
                             <img id="img_preview" class="absolute inset-0 w-full h-full object-cover hidden">
                             <input type="file" name="blog_image" id="file_input" class="absolute w-0 h-0 opacity-0" accept="image/*" required>
                         </label>
                     </div>
 
                     <div class="mb-6">
-                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Album ảnh thêm (Không bắt buộc)</label>
+                        <label class="field-label block ml-1">Album ảnh thêm (Không bắt buộc)</label>
                         <div class="space-y-4">
                             <input type="file" name="album[]" id="album_input" multiple accept="image/*" 
-                                   class="w-full text-[10px] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-[#d4e3ff] file:text-[#004370] hover:file:bg-blue-100 cursor-pointer">
+                                   class="w-full text-[11px] text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-[#dbeafe] file:text-[#004370] hover:file:bg-blue-100 cursor-pointer">
                             
                             <div id="album_preview" class="grid grid-cols-4 gap-2"></div>
                         </div>
                     </div>
 
-                    <button type="submit" name="btn_create" id="btn_submit_post" class="w-full bg-[#004370] text-white py-4 rounded-2xl font-black text-sm shadow-xl hover:bg-[#003050] transition-all uppercase tracking-widest flex items-center justify-center gap-2">
+                    <button type="submit" name="btn_create" id="btn_submit_post" class="w-full bg-gradient-to-r from-[#004370] to-[#0d5a8a] text-white py-4 rounded-2xl font-black text-sm shadow-xl hover:from-[#003a63] hover:to-[#0a4f79] transition-all uppercase tracking-widest flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-lg">send</span> Đăng bài ngay
                     </button>
                 </div>

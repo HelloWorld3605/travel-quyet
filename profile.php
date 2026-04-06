@@ -361,9 +361,9 @@
                     while ($post = mysqli_fetch_assoc($query_posts)):
                         $cover_src = get_img_url($post['image_url']);
             ?>
-                <div class="bg-white rounded-[2.5rem] overflow-hidden border border-slate-100 shadow-sm group hover:-translate-y-1 transition-transform duration-300">
+                <div class="site-sync-card bg-white rounded-[2.5rem] overflow-hidden border border-slate-100 shadow-sm group hover:-translate-y-1 transition-transform duration-300">
                     <a href="post-detail.php?id=<?php echo $post['blog_id']; ?>" class="block">
-                        <div class="h-48 relative overflow-hidden bg-slate-100">
+                        <div class="site-sync-media relative overflow-hidden bg-slate-100">
                             <?php if (!empty($cover_src)): ?>
                                 <img src="<?php echo htmlspecialchars($cover_src); ?>" 
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="">
