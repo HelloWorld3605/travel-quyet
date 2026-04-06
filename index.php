@@ -136,25 +136,6 @@ aside h1, aside h2, aside h3, aside p, aside span:not(.material-symbols-outlined
     color: #f8fafc !important;
 }
 
-/* Áp dụng riêng cho Navbar: Chữ Logo, menu các trang, và các biểu tượng chuông/lưu */
-nav .text-sky-900, nav .hidden.md\:flex a, nav button.text-slate-600 {
-    color: #f8fafc !important;
-}
-
-/* KHÔNG ÁP DỤNG chữ trắng cho các menu thả xuống (Dropdown) và Footer (Sẽ tự hiển thị màu đen/xanh nguyên bản của Tailwind) */
-
-/* Khung viền mờ cho Navigation */
-nav {
-    background: rgba(0, 0, 0, 0.3) !important;
-    backdrop-filter: blur(15px) !important;
-    -webkit-backdrop-filter: blur(15px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-}
-nav input {
-    background: rgba(255, 255, 255, 0.1) !important;
-}
-nav input::placeholder { color: rgba(255,255,255,0.6) !important; }
-
 /* Sidebar trong suốt tối màu để phân biệt với nội dung */
 aside {
     background: rgba(0, 0, 0, 0.25) !important;

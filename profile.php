@@ -29,8 +29,11 @@
     $is_my_profile = ($profile_id === $current_user_id);
 
     // 3. TRUY VẤN THÔNG TIN CHỦ TRANG
-    $query_user = mysqli_query($conn, "SELECT * FROM Users WHERE user_id = '$profile_id'");
-    $user_info = mysqli_fetch_assoc($query_user);
+    $query_user = mysqli_query($conn, "SELECT * FROM users WHERE user_id = '$profile_id'");
+    if (!$query_user) {
+        error_log('profile.php user query failed: ' . mysqli_error($conn));
+    }
+    $user_info = $query_user ? mysqli_fetch_assoc($query_user) : null;
 
     if (!$user_info) {
         echo "<script>alert('Người dùng này không tồn tại!'); window.location.href='index.php';</script>";
@@ -40,13 +43,25 @@
     // 4. CHỈ LẤY BÀI VIẾT PUBLIC NẾU ĐANG XEM NHÀ NGƯỜI KHÁC
     $privacy_condition = $is_my_profile ? "" : " AND b.privacy_status = 'PUBLIC'";
 
-    $query_likes = mysqli_query($conn, "SELECT COUNT(*) as total_likes FROM favorites f JOIN Blogs b ON f.blog_id = b.blog_id WHERE b.user_id = '$profile_id' $privacy_condition");
-    $likes_result = mysqli_fetch_assoc($query_likes);
+    $query_likes = mysqli_query($conn, "
+        SELECT COUNT(*) as total_likes
+        FROM favorites f
+        JOIN blogs b
+            ON f.blog_id COLLATE utf8mb4_0900_ai_ci = b.blog_id
+        WHERE b.user_id = '$profile_id' $privacy_condition
+    ");
+    if (!$query_likes) {
+        error_log('profile.php likes query failed: ' . mysqli_error($conn));
+    }
+    $likes_result = $query_likes ? mysqli_fetch_assoc($query_likes) : [];
     $total_likes = $likes_result['total_likes'] ?? 0;
 
-    $query_count = mysqli_query($conn, "SELECT COUNT(*) as total FROM Blogs b WHERE b.user_id = '$profile_id' $privacy_condition");
-    $count_result = mysqli_fetch_assoc($query_count);
-    $total_posts = $count_result['total'];
+    $query_count = mysqli_query($conn, "SELECT COUNT(*) as total FROM blogs b WHERE b.user_id = '$profile_id' $privacy_condition");
+    if (!$query_count) {
+        error_log('profile.php count query failed: ' . mysqli_error($conn));
+    }
+    $count_result = $query_count ? mysqli_fetch_assoc($query_count) : [];
+    $total_posts = $count_result['total'] ?? 0;
 
     // Xử lý avatar của chủ trang
     $avatar_src = get_img_url(
@@ -158,13 +173,16 @@
                 // Truy vấn danh sách bài viết (Đã kèm điều kiện Public/Private ở trên)
                 $query_posts = mysqli_query($conn, "
                     SELECT b.*, i.image_url
-                    FROM Blogs b
+                    FROM blogs b
                     LEFT JOIN blog_images i ON b.blog_id = i.blog_id AND i.is_cover = 1
                     WHERE b.user_id = '$profile_id' $privacy_condition
                     ORDER BY b.created_at DESC
                 ");
+                if (!$query_posts) {
+                    error_log('profile.php posts query failed: ' . mysqli_error($conn));
+                }
                 
-                if (mysqli_num_rows($query_posts) > 0):
+                if ($query_posts && mysqli_num_rows($query_posts) > 0):
                     while ($post = mysqli_fetch_assoc($query_posts)):
                         $cover_src = get_img_url($post['image_url']);
             ?>
