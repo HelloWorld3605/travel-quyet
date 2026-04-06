@@ -7,15 +7,21 @@ if (session_status() === PHP_SESSION_NONE) {
 $currentPage = basename($_SERVER['PHP_SELF']); // dynamic href active logic
 ?>
 <aside style="width:260px; min-width:260px; max-width:260px; position:fixed; top:0; left:0; bottom:0; z-index:50;" class="bg-white border-r border-slate-200 flex flex-col">
-    <div class="p-6 flex items-center gap-3">
-    <div class="bg-primary p-2 rounded-lg">
-        <span class="material-symbols-outlined text-slate-900">travel_explore</span>
+    <div class="p-6">
+        <div class="flex items-center gap-3">
+            <div class="bg-primary p-2 rounded-lg">
+                <span class="material-symbols-outlined text-slate-900">travel_explore</span>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold leading-none">Việt Nam Travel</h1> 
+                <p class="text-[10px] text-slate-500 mt-1 uppercase tracking-wider">Hệ thống quản trị</p>
+            </div>
+        </div>
+        <a class="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider text-[#004370] bg-cyan-50 hover:bg-cyan-100 transition-all" href="../index.php">
+            <span class="material-symbols-outlined text-[18px]">home</span>
+            Quay về trang chủ
+        </a>
     </div>
-    <div>
-        <h1 class="text-lg font-bold leading-none">Việt Nam Travel</h1> 
-        <p class="text-[10px] text-slate-500 mt-1 uppercase tracking-wider">Hệ thống quản trị</p>
-    </div>
-</div>
     <nav class="flex-1 px-4 space-y-1 mt-4 text-sm font-medium">
         <a class="menu-item flex items-center gap-3 px-3 py-3 rounded-lg <?= ($currentPage == 'index.php') ? 'sidebar-active' : 'hover:bg-slate-100' ?>" href="index.php">
             <span class="material-symbols-outlined">dashboard</span><span>Dashboard</span>

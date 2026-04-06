@@ -572,7 +572,7 @@ form button.bg-\[\#004370\]:hover {
                     <?php endif; ?>
 
                     <?php if (!empty($post['cost_per_person'])): ?>
-                        <span class="absolute top-4 right-4 bg-white/90 backdrop-blur-md text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">
+                        <span class="absolute top-4 right-4 bg-dark/90 backdrop-blur-md text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">
                             ~ <?php echo number_format($post['cost_per_person']); ?> VNĐ
                         </span>
                     <?php endif; ?>

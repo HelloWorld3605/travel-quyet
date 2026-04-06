@@ -17,7 +17,7 @@ $msg_map = [
 // ===== THAM SỐ =====
 $search  = trim($_GET['search'] ?? '');
 $filter  = $_GET['filter'] ?? '';   // ACTIVE | LOCKED | ADMIN | USER
-$per_page = 15;
+$per_page = 10;
 $page    = max(1, intval($_GET['page'] ?? 1));
 $offset  = ($page - 1) * $per_page;
 
@@ -28,38 +28,73 @@ if ($search !== '') {
     $where[] = "(u.full_name LIKE '%$s%' OR u.email LIKE '%$s%')";
 }
 if ($filter === 'ACTIVE') $where[] = "u.status = 'ACTIVE'";
-if ($filter === 'LOCKED') $where[] = "u.status = 'LOCKED'";
+if ($filter === 'LOCKED') $where[] = "u.status IN ('LOCKED','BANNED')";
 if ($filter === 'ADMIN')  $where[] = "u.role = 'ADMIN'";
 if ($filter === 'USER')   $where[] = "u.role = 'USER'";
 $where_sql = implode(' AND ', $where);
 
+function table_exists($conn, $table_name) {
+    $safe = mysqli_real_escape_string($conn, $table_name);
+    $q = mysqli_query($conn, "SHOW TABLES LIKE '$safe'");
+    return $q && mysqli_num_rows($q) > 0;
+}
+
+function scalar_count($conn, $sql) {
+    $q = mysqli_query($conn, $sql);
+    if (!$q) {
+        return 0;
+    }
+    $row = mysqli_fetch_assoc($q);
+    return (int)($row['n'] ?? 0);
+}
+
 // ===== THỐNG KÊ =====
-$cnt_total   = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users"))['n'];
-$cnt_active  = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users WHERE status='ACTIVE'"))['n'];
-$cnt_locked  = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users WHERE status='LOCKED'"))['n'];
-$cnt_admin   = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users WHERE role='ADMIN'"))['n'];
+$cnt_total   = scalar_count($conn, "SELECT COUNT(*) as n FROM users");
+$cnt_active  = scalar_count($conn, "SELECT COUNT(*) as n FROM users WHERE status='ACTIVE'");
+$cnt_locked  = scalar_count($conn, "SELECT COUNT(*) as n FROM users WHERE status IN ('LOCKED','BANNED')");
+$cnt_admin   = scalar_count($conn, "SELECT COUNT(*) as n FROM users WHERE role='ADMIN'");
 
 // ===== ĐẾM TỔNG =====
-$total = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as n FROM users u WHERE $where_sql"))['n'];
+$total = scalar_count($conn, "SELECT COUNT(*) as n FROM users u WHERE $where_sql");
 $total_pages = max(1, ceil($total / $per_page));
 
 // ===== QUERY CHÍNH =====
+$has_blogs_table = table_exists($conn, 'blogs');
+$has_favorites_table = table_exists($conn, 'favorites');
+
+$post_count_expr = $has_blogs_table
+    ? "COALESCE((SELECT COUNT(*) FROM blogs b WHERE b.user_id = u.user_id), 0)"
+    : "0";
+
+$like_count_expr = $has_favorites_table
+    ? "COALESCE((SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.user_id), 0)"
+    : "0";
+
 $result = mysqli_query($conn, "
     SELECT u.*,
-           COUNT(DISTINCT b.blog_id) as post_count,
-           COUNT(DISTINCT f.blog_id) as like_count
+           $post_count_expr as post_count,
+           $like_count_expr as like_count
     FROM users u
-    LEFT JOIN blogs b ON b.user_id = u.user_id
-    LEFT JOIN favorites f ON f.user_id = u.user_id
     WHERE $where_sql
-    GROUP BY u.user_id
     ORDER BY u.created_at DESC
     LIMIT $per_page OFFSET $offset
 ");
 
+if (!$result) {
+    $result = mysqli_query($conn, "
+        SELECT u.*, 0 as post_count, 0 as like_count
+        FROM users u
+        WHERE $where_sql
+        ORDER BY u.created_at DESC
+        LIMIT $per_page OFFSET $offset
+    ");
+}
+
 function qs2($extra = []) {
     $p = array_merge($_GET, $extra);
-    unset($p['page']);
+    if (!array_key_exists('page', $extra)) {
+        unset($p['page']);
+    }
     return http_build_query(array_filter($p, fn($v) => $v !== ''));
 }
 
@@ -168,9 +203,9 @@ $current_admin_id = $_SESSION['user_id'] ?? $_SESSION['admin_id'] ?? '';
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-50">
-            <?php if (mysqli_num_rows($result) > 0): ?>
+            <?php if ($result && mysqli_num_rows($result) > 0): ?>
                 <?php while ($row = mysqli_fetch_assoc($result)):
-                    $is_locked  = ($row['status'] === 'LOCKED');
+                    $is_locked  = in_array($row['status'], ['LOCKED', 'BANNED'], true);
                     $is_admin   = ($row['role']   === 'ADMIN');
                     $is_self    = ($row['user_id'] === $current_admin_id);
                 ?>

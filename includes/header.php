@@ -271,11 +271,6 @@ if ($is_logged_in) {
         </div>
 
         <div class="flex items-center space-x-4">
-            <div class="relative hidden sm:block">
-                <input class="header-search border-none rounded-full px-4 py-1.5 text-sm w-64" placeholder="Tìm kiếm hành trình..." type="text"/>
-                <span class="header-search-icon material-symbols-outlined absolute right-3 top-1.5 text-lg">search</span>
-            </div>
-
             <button id="theme-toggle" type="button" class="header-theme-btn" aria-label="Đổi giao diện">
                 <span id="theme-toggle-icon" class="material-symbols-outlined text-[20px]">dark_mode</span>
             </button>
@@ -340,8 +335,6 @@ if ($is_logged_in) {
     </div>
 </div>
             </div>
-            <button class="header-icon-btn" type="button" aria-label="Bài viết đã lưu"><span class="material-symbols-outlined">bookmark</span></button>
-
             <div class="relative group cursor-pointer ml-2">
                 <div class="header-avatar-frame h-9 w-9 rounded-full overflow-hidden transition-transform duration-300 group-hover:scale-110 shadow-sm">
                     <img alt="User avatar" class="w-full h-full object-cover bg-white" 
